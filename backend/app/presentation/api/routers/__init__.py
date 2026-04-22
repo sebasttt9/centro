@@ -1,0 +1,19 @@
+# Permite importar todos los routers como un paquete
+from .agentes import router as agentes
+from .turnos import router as turnos
+from .horas import router as horas
+from .motivos import router as motivos
+from .dashboard import router as dashboard
+from .auth import router as auth
+from .importacion import router as importacion
+from .resumen_motivo import router as resumen_motivo
+from .acumulado_anual import router as acumulado_anual
+from .auditoria import router as auditoria
+from .roles import router as roles
+from .usuarios import router as usuarios
+from .solicitudes_motivo import router as solicitudes_motivo
+from .cambios_turno import router as cambios_turno
+from .asignaciones_calendario import router as asignaciones_calendario
+from .turnos_excel import router as turnos_excel
+from .sigade_excel import router as sigade_excel
+from .calendario_compartir import router as calendario_compartir

@@ -1,0 +1,215 @@
+.horas {
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px #0001;
+  padding: 1.5rem;
+  margin-bottom: 2rem;
+}
+
+.horas-top-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 8px 0 14px;
+}
+
+.horas-top-controls label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.horas-top-controls input,
+.horas-top-controls select {
+  border: 1px solid #d5dce6;
+  border-radius: 8px;
+  padding: 6px 8px;
+}
+
+/* Tabla responsive y botones */
+.horas-table-wrapper {
+  overflow-x: auto;
+  margin-top: 16px;
+}
+.horas-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+}
+.horas-table th,
+.horas-table td {
+  border: 1px solid #e0e0e0;
+  padding: 6px 10px;
+  text-align: center;
+}
+.horas-table th {
+  background: #1976d2;
+  color: #fff;
+}
+.horas-table tr:nth-child(even) {
+  background: #f5f5f5;
+}
+button.primary {
+  background: #1976d2;
+  color: #fff;
+  border: none;
+  padding: 6px 14px;
+  border-radius: 4px;
+  margin-bottom: 8px;
+  cursor: pointer;
+}
+button.danger {
+  background: #d32f2f;
+  color: #fff;
+  border: none;
+  padding: 4px 10px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+button {
+  margin: 0 2px;
+  padding: 4px 10px;
+  border-radius: 4px;
+  border: none;
+  background: #eee;
+  cursor: pointer;
+}
+
+.btn {
+  border: 1px solid transparent;
+  border-radius: 10px;
+  padding: 0.58rem 1rem;
+  font-weight: 700;
+  font-size: 0.92rem;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  transition:
+    transform 0.12s ease,
+    box-shadow 0.2s ease,
+    opacity 0.2s ease;
+}
+
+.btn:hover {
+  transform: translateY(-1px);
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);
+  border-color: #1e40af;
+  color: #fff;
+  box-shadow: 0 8px 18px rgba(37, 99, 235, 0.26);
+}
+
+.btn-secondary {
+  background: #fff;
+  border-color: #cfd8e3;
+  color: #334155;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+}
+.horas {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px 8px;
+}
+
+.agentes-list {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 24px 0;
+}
+.agentes-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: 1px solid #e0e0e0;
+}
+.agentes-list button {
+  background: #1976d2;
+  color: #fff;
+  border: none;
+  padding: 4px 12px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.horas-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(2px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1200;
+  padding: 1rem;
+}
+
+.horas-modal-panel {
+  width: min(1200px, calc(100vw - 2rem));
+  max-height: calc(100vh - 2rem);
+  overflow: auto;
+  background: #ffffff;
+  border-radius: 12px;
+  border: 1px solid #dbe3ef;
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.25);
+}
+
+.info-operador {
+  background: #f9f9f9;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px #0001;
+  padding: 20px;
+  margin-bottom: 0;
+}
+
+.info-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.info-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.metricas-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 12px 0;
+}
+
+.metrica-card {
+  border: 1px solid #dbe3ef;
+  border-radius: 10px;
+  background: #fff;
+  padding: 10px 12px;
+  display: grid;
+  gap: 4px;
+}
+
+.metrica-card strong {
+  color: #1e3a8a;
+  font-size: 1.1rem;
+}
+
+.turno-chip {
+  color: #fff;
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.calendario-placeholder {
+  background: #e3e3e3;
+  border-radius: 6px;
+  padding: 24px;
+  text-align: center;
+  margin-bottom: 18px;
+  color: #666;
+}

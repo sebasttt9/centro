@@ -1,0 +1,120 @@
+<div class="correos-page">
+  <h1>Historial de correos</h1>
+
+  <section class="card">
+    <h2>Destinatarios frecuentes</h2>
+    <div class="dest-add">
+      <input
+        id="correo-historial-nuevo-email"
+        name="nuevoEmail"
+        type="email"
+        [(ngModel)]="nuevoEmail"
+        placeholder="correo@dominio.com"
+      />
+      <input
+        id="correo-historial-nuevo-nombre"
+        name="nuevoNombre"
+        type="text"
+        [(ngModel)]="nuevoNombre"
+        placeholder="Nombre (opcional)"
+      />
+      <button type="button" (click)="crearDestinatario()">Agregar</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Email</th>
+            <th>Nombre</th>
+            <th>Estado</th>
+            <th>Acción</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (dest of destinatarios; track dest.id) {
+            <tr>
+              <td>{{ dest.email }}</td>
+              <td>{{ dest.nombre || "—" }}</td>
+              <td>
+                <span [class.ok]="dest.activo" [class.err]="!dest.activo">
+                  {{ dest.activo ? "Activo" : "Inactivo" }}
+                </span>
+              </td>
+              <td>
+                <button type="button" (click)="toggleDestinatario(dest)">
+                  {{ dest.activo ? "Desactivar" : "Activar" }}
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>Últimos envíos</h2>
+      <div class="historial-tools">
+        <label>
+          Estado:
+          <select id="correo-historial-filtro-estado" name="filtroEstado" [(ngModel)]="filtroEstado">
+            <option value="">Todos</option>
+            <option value="ENVIADO">Enviado</option>
+            <option value="ERROR">Error</option>
+            <option value="PENDIENTE">Pendiente</option>
+          </select>
+        </label>
+        <label>
+          Mantener últimos:
+          <input
+            id="correo-historial-mantener-ultimos"
+            name="limpiezaMantenerUltimos"
+            type="number"
+            min="0"
+            [(ngModel)]="limpiezaMantenerUltimos"
+          />
+        </label>
+        <button type="button" class="btn-danger" (click)="limpiarHistorial()">
+          Limpiar historial
+        </button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Fecha</th>
+            <th>Módulo</th>
+            <th>Asunto</th>
+            <th>Destinatarios</th>
+            <th>Estado</th>
+            <th>Detalle</th>
+            <th>Acción</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of getHistorialFiltrado(); track item.id) {
+            <tr>
+              <td>{{ item.creado_en || "—" }}</td>
+              <td>{{ getModuloNombre(item.modulo_calendario) }}</td>
+              <td>{{ item.asunto }}</td>
+              <td>{{ item.destinatarios }}</td>
+              <td>
+                <span [class.ok]="item.estado === 'ENVIADO'" [class.err]="item.estado === 'ERROR'">
+                  {{ item.estado }}
+                </span>
+              </td>
+              <td>{{ item.detalle_error || "—" }}</td>
+              <td>
+                <button type="button" class="btn-danger btn-danger--small" (click)="eliminarHistorialItem(item)">
+                  Eliminar
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>

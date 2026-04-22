@@ -1,0 +1,266 @@
+<div class="ch-container">
+  <div class="ch-header">
+    <div>
+      <h1 class="ch-title">Calculo de Horas</h1>
+      <p class="ch-subtitle">
+        Gestion de franjas horarias para el calculo de cobertura de turnos
+      </p>
+    </div>
+    <button
+      type="button"
+      class="btn btn-primary"
+      (click)="abrirFormCrear()"
+      [disabled]="guardando"
+    >
+      + Nueva franja
+    </button>
+  </div>
+
+  <div *ngIf="error" class="ch-alert ch-alert--error">
+    <span>{{ error }}</span>
+    <button type="button" class="ch-alert-close" (click)="error = ''">X</button>
+  </div>
+
+  <div *ngIf="exito" class="ch-alert ch-alert--success">
+    <span>{{ exito }}</span>
+  </div>
+
+  <div *ngIf="mostrarFormCrear" class="ch-form-card">
+    <h2 class="ch-form-title">Nueva franja horaria</h2>
+    <div class="ch-form-grid">
+      <div class="ch-field">
+        <label>Nombre</label>
+        <input
+          id="crear-franja-nombre"
+          name="crearFranjaNombre"
+          type="text"
+          [(ngModel)]="formCrear.nombre"
+          placeholder="ej. 06H30-08H00"
+          class="ch-input"
+        />
+      </div>
+      <div class="ch-field">
+        <label>Hora inicio</label>
+        <input
+          id="crear-franja-hora-inicio"
+          name="crearFranjaHoraInicio"
+          type="time"
+          [(ngModel)]="formCrear.hora_inicio"
+          class="ch-input"
+        />
+      </div>
+      <div class="ch-field">
+        <label>Hora fin</label>
+        <input id="crear-franja-hora-fin" name="crearFranjaHoraFin" type="time" [(ngModel)]="formCrear.hora_fin" class="ch-input" />
+      </div>
+      <div class="ch-field ch-field--sm">
+        <label>Orden</label>
+        <input
+          id="crear-franja-orden"
+          name="crearFranjaOrden"
+          type="number"
+          [(ngModel)]="formCrear.orden"
+          min="1"
+          class="ch-input"
+        />
+      </div>
+      <div class="ch-field ch-field--sm ch-field--center">
+        <label>Activo</label>
+        <label class="ch-toggle">
+          <input id="crear-franja-activo" name="crearFranjaActivo" type="checkbox" [(ngModel)]="formCrear.activo" />
+          <span class="ch-toggle-slider"></span>
+        </label>
+      </div>
+    </div>
+    <div class="ch-form-actions">
+      <button type="button" class="btn btn-secondary" (click)="cancelarCrear()">
+        Cancelar
+      </button>
+      <button
+        type="button"
+        class="btn btn-primary"
+        (click)="crearFranja()"
+        [disabled]="guardando"
+      >
+        {{ guardando ? "Guardando..." : "Guardar franja" }}
+      </button>
+    </div>
+  </div>
+
+  <div *ngIf="cargando" class="ch-loading">
+    <div class="ch-spinner"></div>
+    <span>Cargando franjas...</span>
+  </div>
+
+  <div *ngIf="!cargando" class="ch-table-wrap">
+    <table *ngIf="franjas.length > 0; else emptyState" class="ch-table">
+      <thead>
+        <tr>
+          <th class="col-orden">#</th>
+          <th>Nombre</th>
+          <th>Inicio</th>
+          <th>Fin</th>
+          <th class="col-estado">Estado</th>
+          <th class="col-acciones">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        <ng-container *ngFor="let franja of franjas">
+          <tr
+            *ngIf="editandoId !== franja.id"
+            [class.ch-row-inactiva]="!franja.activo"
+          >
+            <td class="col-orden">
+              <span class="orden-badge">{{ franja.orden }}</span>
+            </td>
+            <td class="col-nombre">
+              {{ franja.nombre }}
+              <span *ngIf="!franja.activo" class="inactivo-chip">inactiva</span>
+            </td>
+            <td class="col-hora">
+              <span class="hora-chip">{{
+                formatHora(franja.hora_inicio)
+              }}</span>
+            </td>
+            <td class="col-hora">
+              <span class="hora-chip">{{ formatHora(franja.hora_fin) }}</span>
+            </td>
+            <td class="col-estado">
+              <label
+                class="ch-toggle"
+                [title]="franja.activo ? 'Desactivar' : 'Activar'"
+              >
+                <input
+                  [id]="'franja-activo-' + franja.id"
+                  [name]="'franjaActivo_' + franja.id"
+                  type="checkbox"
+                  [checked]="franja.activo"
+                  (change)="toggleActivo(franja)"
+                />
+                <span class="ch-toggle-slider"></span>
+              </label>
+            </td>
+            <td class="col-acciones">
+              <ng-container
+                *ngIf="confirmarBorrarId === franja.id; else editDeleteButtons"
+              >
+                <span class="confirm-text">Eliminar?</span>
+                <button
+                  type="button"
+                  class="btn btn-danger btn-sm"
+                  (click)="confirmarBorrar(franja.id)"
+                >
+                  Si
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-secondary btn-sm"
+                  (click)="cancelarBorrar()"
+                >
+                  No
+                </button>
+              </ng-container>
+              <ng-template #editDeleteButtons>
+                <button
+                  type="button"
+                  class="btn btn-edit btn-sm"
+                  (click)="iniciarEdicion(franja)"
+                >
+                  Editar
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-danger btn-sm"
+                  (click)="pedirConfirmacionBorrar(franja.id)"
+                >
+                  X
+                </button>
+              </ng-template>
+            </td>
+          </tr>
+
+          <tr *ngIf="editandoId === franja.id" class="ch-row-editando">
+            <td class="col-orden">
+              <input
+                id="editar-franja-orden"
+                name="editarFranjaOrden"
+                type="number"
+                [(ngModel)]="formEditar.orden"
+                min="1"
+                class="ch-input ch-input--sm"
+              />
+            </td>
+            <td>
+              <input
+                id="editar-franja-nombre"
+                name="editarFranjaNombre"
+                type="text"
+                [(ngModel)]="formEditar.nombre"
+                class="ch-input"
+              />
+            </td>
+            <td>
+              <input
+                id="editar-franja-hora-inicio"
+                name="editarFranjaHoraInicio"
+                type="time"
+                [(ngModel)]="formEditar.hora_inicio"
+                class="ch-input"
+              />
+            </td>
+            <td>
+              <input
+                id="editar-franja-hora-fin"
+                name="editarFranjaHoraFin"
+                type="time"
+                [(ngModel)]="formEditar.hora_fin"
+                class="ch-input"
+              />
+            </td>
+            <td class="col-estado">
+              <label class="ch-toggle">
+                <input id="editar-franja-activo" name="editarFranjaActivo" type="checkbox" [(ngModel)]="formEditar.activo" />
+                <span class="ch-toggle-slider"></span>
+              </label>
+            </td>
+            <td class="col-acciones">
+              <button
+                type="button"
+                class="btn btn-primary btn-sm"
+                (click)="guardarEdicion(franja.id)"
+                [disabled]="guardando"
+              >
+                {{ guardando ? "..." : "Guardar" }}
+              </button>
+              <button
+                type="button"
+                class="btn btn-secondary btn-sm"
+                (click)="cancelarEdicion()"
+              >
+                Cancelar
+              </button>
+            </td>
+          </tr>
+        </ng-container>
+      </tbody>
+    </table>
+
+    <ng-template #emptyState>
+      <div class="ch-empty">
+        <p>No hay franjas horarias registradas.</p>
+        <button
+          type="button"
+          class="btn btn-primary"
+          (click)="abrirFormCrear()"
+        >
+          + Crear primera franja
+        </button>
+      </div>
+    </ng-template>
+  </div>
+
+  <p *ngIf="franjas.length > 0" class="ch-nota">
+    <strong>Nota:</strong> Si la hora de fin es menor que la de inicio, la
+    franja cubre medianoche (ej. 22:30-06:30).
+  </p>
+</div>

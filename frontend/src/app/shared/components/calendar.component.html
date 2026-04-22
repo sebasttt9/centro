@@ -1,0 +1,107 @@
+@if (!month) {
+  <div>
+    @for (m of months; track m) {
+      <div class="calendar-month">
+        <h3>{{ getMonthName(m) | titlecase }}</h3>
+        <table class="calendar-table">
+          <thead>
+            <tr>
+              @for (d of ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb']; track d) {
+                <th
+                  >
+                  {{ d }}
+                </th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (week of [].constructor(6); track week) {
+              <tr>
+                @for (day of [].constructor(7); track day) {
+                  <td>
+                    @if (getCellDay(m, week, day); as cellDay) {
+                      @if (cellDay > 0 && cellDay <= getDaysInMonth(m)) {
+                        <span
+                          (click)="onDayClick(getDate(year, m, cellDay))"
+                          class="calendar-day"
+                          >
+                          {{ cellDay }}
+                          @if (data) {
+                            <div class="calendar-operators">
+                              @if (
+                                data[
+                                getDate(year, m, cellDay)?.toISOString().split('T')[0]
+                                ]; as asignados
+                                ) {
+                                @for (opId of asignados; track opId) {
+                                  <span
+                                    >Operador {{ opId }}</span
+                                    >
+                                  }
+                                }
+                              </div>
+                            }
+                          </span>
+                        }
+                      }
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  }
+  @if (month) {
+    <div>
+      <h3>{{ getMonthName(month) | titlecase }} {{ year }}</h3>
+      <table class="calendar-table">
+        <thead>
+          <tr>
+            @for (d of ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb']; track d) {
+              <th>
+                {{ d }}
+              </th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (week of [].constructor(6); track week) {
+            <tr>
+              @for (day of [].constructor(7); track day) {
+                <td>
+                  @if (getCellDay(month, week, day); as cellDay) {
+                    @if (cellDay > 0 && cellDay <= getDaysInMonth(month)) {
+                      <span
+                        (click)="onDayClick(getDate(year, month, cellDay))"
+                        class="calendar-day"
+                        >
+                        {{ cellDay }}
+                        @if (data) {
+                          <div class="calendar-operators">
+                            @if (
+                              data[
+                              getDate(year, month, cellDay)?.toISOString().split('T')[0]
+                              ]; as asignados
+                              ) {
+                              @for (opId of asignados; track opId) {
+                                <span
+                                  >Operador {{ opId }}</span
+                                  >
+                                }
+                              }
+                            </div>
+                          }
+                        </span>
+                      }
+                    }
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }

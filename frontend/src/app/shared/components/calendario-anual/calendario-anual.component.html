@@ -1,0 +1,25 @@
+<div class="calendario-anual">
+  <div class="meses">
+    @for (mes of meses; track mes; let mi = $index) {
+      <div class="mes">
+        <div class="mes-nombre">{{ mes }}</div>
+        <div class="dias">
+          @for (dia of [].constructor(diasPorMes(mi)); track dia; let di = $index) {
+            @if (getHorasPorDia(mi, di + 1); as hora) {
+              <span
+                class="dia-circulo"
+                [ngStyle]="{ background: getColor(hora) }"
+                [title]="getTooltip(hora)"
+                >
+                {{ getTurnoSigla(hora) }}
+              </span>
+            }
+            @if (!getHorasPorDia(mi, di + 1)) {
+              <span class="dia-circulo dia-vacio"></span>
+            }
+          }
+        </div>
+      </div>
+    }
+  </div>
+</div>

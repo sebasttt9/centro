@@ -1,0 +1,104 @@
+.calidad-wrap {
+  margin: 1.8rem;
+  display: grid;
+  gap: 1rem;
+}
+
+.calidad-hero {
+  background: linear-gradient(135deg, #f8fafc 0%, #eaf1fb 100%);
+  border: 1px solid #d7e3f2;
+  border-radius: 14px;
+  padding: 1rem 1.2rem;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.calidad-title {
+  margin: 0;
+  color: #1e293b;
+  font-size: 1.55rem;
+  font-weight: 800;
+}
+
+.calidad-subtitle {
+  margin: 0.25rem 0 0;
+  color: #64748b;
+  font-size: 0.95rem;
+}
+
+.calidad-badge {
+  background: #dbeafe;
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+  border-radius: 999px;
+  padding: 0.28rem 0.7rem;
+  font-size: 0.76rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.calidad-grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 1rem;
+}
+
+.calidad-card {
+  background: #ffffff;
+  border: 1px solid #dbe3ef;
+  border-radius: 12px;
+  padding: 1rem;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+}
+
+.calidad-card--main {
+  grid-row: span 2;
+}
+
+.calidad-card h2,
+.calidad-card h3 {
+  margin: 0 0 0.55rem;
+  color: #1f2937;
+}
+
+.calidad-card h2 {
+  font-size: 1.1rem;
+}
+
+.calidad-card h3 {
+  font-size: 1rem;
+}
+
+.calidad-card p,
+.calidad-card li {
+  color: #475569;
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+
+.calidad-card ul {
+  margin: 0.3rem 0 0;
+  padding-left: 1rem;
+}
+
+.calidad-placeholder {
+  margin-top: 0.8rem;
+  border: 1px dashed #cbd5e1;
+  border-radius: 10px;
+  padding: 1rem;
+  color: #64748b;
+  background: #f8fafc;
+  font-weight: 600;
+}
+
+@media (max-width: 900px) {
+  .calidad-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .calidad-card--main {
+    grid-row: auto;
+  }
+}

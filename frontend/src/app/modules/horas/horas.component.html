@@ -1,0 +1,100 @@
+<div class="horas">
+  <h2>Horas por operador</h2>
+
+  <div class="horas-top-controls">
+    <label>
+      Año:
+      <input
+        id="horas-current-year"
+        name="currentYear"
+        type="number"
+        [(ngModel)]="currentYear"
+        (ngModelChange)="onPeriodoChange()"
+        min="2020"
+        max="2100"
+        />
+      </label>
+      <label>
+        Mes:
+        <select id="horas-filtro-mes" name="filtroMes" [(ngModel)]="filtroMes" (ngModelChange)="onPeriodoChange()">
+          @for (m of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]; track m) {
+            <option
+              [ngValue]="m"
+              >
+              {{ m }}
+            </option>
+          }
+        </select>
+      </label>
+    </div>
+
+    <ul class="agentes-list">
+      @for (agente of agentes; track agente) {
+        <li>
+          <span>{{ agente.nombre }} {{ agente.apellido }}</span>
+          <button class="btn btn-primary" (click)="seleccionarOperador(agente)">
+            Información
+          </button>
+        </li>
+      }
+    </ul>
+
+    @if (agenteSeleccionado) {
+      <div class="horas-modal-overlay">
+        <div class="horas-modal-panel">
+          <div class="info-operador">
+            <div class="info-header">
+              <h3>
+                {{ agenteSeleccionado.nombre }} {{ agenteSeleccionado.apellido }}
+              </h3>
+              <div class="info-actions">
+                <button
+                  class="btn btn-secondary"
+                  (click)="limpiarSeleccionOperador()"
+                  >
+                  Cerrar
+                </button>
+              </div>
+            </div>
+            @if (getHorasDelMesSeleccionado().length) {
+              <div
+                class="horas-table-wrapper"
+                >
+                <table class="horas-table">
+                  <thead>
+                    <tr>
+                      <th>Día</th>
+                      <th>Turno</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (item of getHorasDelMesSeleccionado(); track item) {
+                      <tr>
+                        <td>{{ item.dia }}</td>
+                        <td>
+                          <span
+                            class="turno-chip"
+                            [style.background]="getTurnoColor(item.turno_id)"
+                    [style.color]="
+                      getContrastText(getTurnoColor(item.turno_id))
+                    "
+                            >
+                            {{ getTurnoDisplay(item.turno_id) }}
+                          </span>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            } @else {
+              <div class="calendario-placeholder">
+                No hay registros para el mes {{ filtroMes }} del año
+                {{ currentYear }}.
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+    }
+  </div>

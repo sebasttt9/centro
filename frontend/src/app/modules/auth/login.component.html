@@ -1,0 +1,27 @@
+<div class="login">
+  <h2>Iniciar Sesión</h2>
+  <form (ngSubmit)="login()">
+    <input
+      id="login-username"
+      type="text"
+      [(ngModel)]="username"
+      name="username"
+      autocomplete="username"
+      placeholder="Usuario"
+      required
+      />
+      <input
+        id="login-password"
+        type="password"
+        [(ngModel)]="password"
+        name="password"
+        autocomplete="current-password"
+        placeholder="Contraseña"
+        required
+        />
+        <button type="submit">Entrar</button>
+        @if (error) {
+          <div class="error">{{ error }}</div>
+        }
+      </form>
+    </div>

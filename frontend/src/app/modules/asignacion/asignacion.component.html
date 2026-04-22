@@ -1,0 +1,3057 @@
+<div class="excel-calendar-container">
+  <div class="calendar-controls calendar-period-controls">
+    <div class="toolbar-group">
+      <label>
+        Año:
+        <input
+          id="asignacion-selected-year"
+          name="selectedYear"
+          class="period-input"
+          type="number"
+          [ngModel]="selectedYear"
+          (ngModelChange)="onSelectedYearChange($event)"
+          min="2020"
+          max="2100"
+        />
+      </label>
+      <label>
+        Mes:
+        <select
+          id="asignacion-selected-month"
+          name="selectedMonth"
+          class="period-input"
+          [ngModel]="selectedMonth"
+          (ngModelChange)="onSelectedMonthChange($event)"
+        >
+          @for (m of months; track m) {
+            <option [ngValue]="m">
+              {{ getMonthName(m) | titlecase }}
+            </option>
+          }
+        </select>
+      </label>
+      <button
+        type="button"
+        (click)="cargarAsignaciones()"
+        title="Recargar asignaciones"
+        class="btn btn-secondary"
+      >
+        ↺
+      </button>
+    </div>
+    <div class="toolbar-sep"></div>
+    <div class="toolbar-group">
+      <button
+        type="button"
+        class="btn btn-secondary"
+        (click)="abrirModalCorreoCalendario()"
+        title="Compartir calendario por correo"
+      >
+        ✉
+      </button>
+      <button
+        type="button"
+        class="btn btn-danger"
+        (click)="eliminarCalendario()"
+        title="Eliminar todas las secciones por mes o por año"
+      >
+        ✕ Eliminar
+      </button>
+      <button
+        type="button"
+        class="btn btn-primary"
+        (click)="abrirModalCrearCalendario()"
+        title="Abrir wizard de calendario"
+      >
+        🗓 Calendario
+      </button>
+      <button
+        type="button"
+        class="btn btn-primary btn-mode-fixed"
+        [class.btn-danger]="modoCambioTurnoActivo"
+        [class.btn-primary]="!modoCambioTurnoActivo"
+        (click)="toggleModoCambioTurno()"
+        [title]="
+          modoCambioTurnoActivo
+            ? 'Desactivar cambio de turno'
+            : 'Activar cambio de turno entre 2 operadores'
+        "
+      >
+        ⇄ Intercambiar
+      </button>
+      <button
+        type="button"
+        class="btn btn-primary btn-mode-fixed"
+        [class.btn-danger]="modoDiaIncompletoActivo"
+        [class.btn-primary]="!modoDiaIncompletoActivo"
+        (click)="toggleModoDiaIncompleto()"
+        [title]="
+          modoDiaIncompletoActivo
+            ? 'Desactivar marcado de día incompleto'
+            : 'Marcar día incompleto (//) para descontar subsistencia'
+        "
+        [disabled]="activeModule !== 'turnos' || esModuloSoloVisualizacion"
+      >
+        Día incompleto
+      </button>
+    </div>
+    <div class="toolbar-sep"></div>
+    <div class="toolbar-group toolbar-group-right">
+      <button
+        type="button"
+        class="btn btn-zoom"
+        (click)="toggleZoom()"
+        [title]="
+          modoZoom ? 'Salir de vista compacta' : 'Vista compacta del mes'
+        "
+      >
+        @if (!modoZoom) {
+          <span>⤡ Compacto</span>
+        }
+        @if (modoZoom) {
+          <span>✕ Cerrar</span>
+        }
+      </button>
+      <button
+        type="button"
+        class="btn btn-secondary btn-anual-nav"
+        (click)="irVistaAnual()"
+        title="Abrir calendario anual"
+      >
+        📅 Anual
+      </button>
+      <div class="calendar-indicators-wrap">
+        @if (activeModule === "sobretiempos") {
+          <div
+            class="sobretiempo-resumen-inline"
+            title="Resumen del mes seleccionado"
+          >
+            <span class="sobretiempo-resumen-inline__pct">
+              {{ getResumenSobretiempos().porcentaje }}%
+            </span>
+            <span class="sobretiempo-resumen-inline__hrs">
+              {{ getResumenSobretiempos().horasTotales }}h
+            </span>
+          </div>
+        }
+        @if (activeModule === "subsistencias") {
+          <div
+            class="sobretiempo-resumen-inline"
+            title="Resumen del mes seleccionado"
+          >
+            <span class="sobretiempo-resumen-inline__pct">
+              {{ getResumenSubsistencias().turnos }} turnos
+            </span>
+            <span class="sobretiempo-resumen-inline__hrs">
+              ${{ getResumenSubsistencias().total | number: "1.2-2" }}
+            </span>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+  @if (mostrandoModalCorreoCalendario) {
+    <div class="modal-overlay" (click)="cerrarModalCorreoCalendario()">
+      <div
+        class="modal-panel modal-panel-share"
+        (click)="$event.stopPropagation()"
+      >
+        <div class="share-modal__header">
+          <h3>Compartir calendario</h3>
+          <span class="share-modal__badge">PNG no editable</span>
+        </div>
+
+        <p class="share-modal__subtitle">
+          Envíe una captura del calendario de
+          <strong>{{ activeModuleLabel }}</strong> para
+          {{ getMonthName(selectedMonth) | titlecase }} {{ selectedYear }}.
+        </p>
+
+        <div class="share-modal__section">
+          <label class="share-modal__label">Destinatarios</label>
+          <input
+            id="correo-destinatarios"
+            name="correoDestinatarios"
+            type="text"
+            class="period-input share-modal__input"
+            [(ngModel)]="correoDestinatarios"
+            placeholder="usuario1@dominio.com, usuario2@dominio.com"
+          />
+
+          @if (destinatariosCorreoLista.length) {
+            <div class="share-modal__chips">
+              @for (email of destinatariosCorreoLista; track email) {
+                <span
+                  class="share-modal__chip"
+                  [class.share-modal__chip--invalid]="
+                    destinatariosCorreoInvalidos.includes(email)
+                  "
+                >
+                  {{ email }}
+                  <button
+                    type="button"
+                    (click)="quitarDestinatario(email)"
+                    title="Quitar"
+                  >
+                    ×
+                  </button>
+                </span>
+              }
+            </div>
+          }
+          <div class="share-modal__hint">
+            Válidos: {{ destinatariosCorreoValidos.length }} · Inválidos:
+            {{ destinatariosCorreoInvalidos.length }}
+          </div>
+        </div>
+
+        <div class="correo-sugeridos-wrap">
+          <div class="correo-sugeridos-title">Correos guardados</div>
+          @if (cargandoDestinatariosCorreo) {
+            <div class="correo-sugeridos-empty">Cargando correos...</div>
+          } @else if (destinatariosSugeridosCorreo.length) {
+            <div class="correo-sugeridos-list">
+              @for (email of destinatariosSugeridosCorreo; track email) {
+                <button
+                  type="button"
+                  class="correo-chip"
+                  (click)="agregarDestinatarioSugerido(email)"
+                >
+                  + {{ email }}
+                </button>
+              }
+            </div>
+          } @else {
+            <div class="correo-sugeridos-empty">No hay correos guardados.</div>
+          }
+          <div class="correo-sugeridos-add">
+            <input
+              id="nuevo-destinatario-correo"
+              name="nuevoDestinatarioCorreo"
+              type="email"
+              class="period-input"
+              [(ngModel)]="nuevoDestinatarioCorreo"
+              placeholder="nuevo@dominio.com"
+            />
+            <button
+              type="button"
+              class="btn btn-secondary"
+              (click)="guardarNuevoDestinatarioCorreo()"
+            >
+              Guardar correo
+            </button>
+          </div>
+        </div>
+
+        <div class="share-modal__section">
+          <label class="share-modal__label">Asunto</label>
+          <input
+            id="correo-asunto"
+            name="correoAsunto"
+            type="text"
+            class="period-input share-modal__input"
+            [(ngModel)]="correoAsunto"
+          />
+        </div>
+
+        @if (correoModalError) {
+          <div class="share-modal__error">{{ correoModalError }}</div>
+        }
+
+        <div class="form-actions share-modal__actions">
+          <button
+            type="button"
+            class="btn btn-secondary"
+            (click)="cerrarModalCorreoCalendario()"
+            [disabled]="enviandoCorreoCalendario"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            class="btn btn-primary"
+            (click)="enviarCorreoCalendario()"
+            [disabled]="!puedeEnviarCorreoCalendario"
+          >
+            {{ enviandoCorreoCalendario ? "Enviando..." : "Enviar imagen" }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+  <div class="calendar-controls calendar-agent-filters">
+    <div class="calendar-agent-filters__title">
+      🔎 Filtros de operadores
+      <span class="calendar-agent-filters__count">
+        {{ getAgentesFiltrados().length }} visibles
+      </span>
+    </div>
+    <label>
+      Filtrar por módulo:
+      <select
+        id="filtro-modulo-agentes"
+        name="filtroModuloAgentes"
+        class="period-input"
+        [(ngModel)]="filtroModuloAgentes"
+        (ngModelChange)="onFiltrosAgentesChange()"
+      >
+        <option value="">Todos</option>
+        @for (module of calendarModules; track module.key) {
+          <option [ngValue]="module.key">{{ module.label }}</option>
+        }
+      </select>
+    </label>
+    <label>
+      Buscar agente:
+      <input
+        id="busqueda-agente-modulo"
+        name="busquedaAgenteModulo"
+        type="text"
+        class="period-input"
+        placeholder="Nombre, apellido o legajo"
+        [(ngModel)]="busquedaAgenteModulo"
+        (ngModelChange)="onFiltrosAgentesChange()"
+      />
+    </label>
+  </div>
+  <div
+    class="calendar-controls calendar-modules-turnos calendar-modules-turnos--compact"
+  >
+    <div class="calendar-modules-turnos__topbar">
+      <div class="tabs-header-row tabs-header-row--compact">
+        <label class="tipo-asignacion-toggle">
+          <input
+            type="checkbox"
+            [(ngModel)]="mostrarPanelTipoAsignacion"
+            name="mostrarPanelTipoAsignacion"
+          />
+          Activar tipo de asignación
+        </label>
+        @if (mostrarPanelTipoAsignacion) {
+          <label class="tabs-multi-select-label">
+            <span>Modo:</span>
+            <select
+              id="modo-asignacion-multiple"
+              name="modoAsignacionMultiple"
+              class="period-input"
+              [(ngModel)]="modoAsignacionMultiple"
+              (ngModelChange)="onModoAsignacionMultipleChange($event)"
+            >
+              <option [ngValue]="'simple'">Simple</option>
+              <option
+                [ngValue]="'doble'"
+                [disabled]="isModoMultipleNoPermitido()"
+              >
+                Doble
+              </option>
+            </select>
+          </label>
+        }
+      </div>
+
+      @if (mostrarPanelTipoAsignacion) {
+        <div class="calendar-modules-turnos__quick-stats">
+          <span class="calendar-modules-turnos__stat-pill">
+            Módulo:
+            {{
+              getModuloBadge(getModuloTabActivoTipoAsignacion())?.label ||
+                activeModuleLabel ||
+                "Turnos"
+            }}
+          </span>
+          <span class="calendar-modules-turnos__stat-pill">
+            Modo: {{ modoAsignacionMultiple | titlecase }}
+          </span>
+          @if (modoAsignacionMultiple !== "simple") {
+            <span class="calendar-modules-turnos__stat-pill">
+              Seleccionados: {{ turnosRapidosSeleccionados.length }}
+            </span>
+          }
+        </div>
+      }
+    </div>
+
+    @if (mostrarPanelTipoAsignacion) {
+      <nav
+        class="module-tabs-3d module-tabs-3d--compact"
+        aria-label="Tipo de asignación"
+      >
+        @for (
+          module of getCalendarModulesVisiblesTipoAsignacion();
+          track module
+        ) {
+          <button
+            type="button"
+            class="module-tab-3d"
+            [class.module-tab-3d--active]="
+              getModuloTabActivoTipoAsignacion() === module.key
+            "
+            [style.--module-color]="module.color"
+            (click)="seleccionarCalendario(module.key)"
+          >
+            {{ module.label }}
+          </button>
+        }
+      </nav>
+    } @else {
+      <div class="calendar-modules-turnos__empty">
+        Tipo de asignación desactivado.
+      </div>
+    }
+
+    @if (mostrarPanelTipoAsignacion && modoAsignacionMultiple !== "simple") {
+      <div
+        class="calendar-modules-turnos__selected-wrap calendar-modules-turnos__selected-wrap--compact"
+      >
+        <div class="calendar-modules-turnos__selected-title">
+          Turnos seleccionados:
+        </div>
+        <button
+          type="button"
+          class="calendar-modules-turnos__clear-btn"
+          [disabled]="!turnosRapidosSeleccionados.length"
+          (click)="limpiarTurnosRapidosSeleccionados()"
+          title="Deseleccionar todos los turnos elegidos"
+        >
+          Limpiar selección
+        </button>
+        <div class="calendar-modules-turnos__selected-list">
+          @for (sel of getTurnosRapidosSeleccionadosDetalle(); track sel.key) {
+            <span
+              class="calendar-modules-turno-chip calendar-modules-turno-chip--selected-summary"
+              [style.background]="sel.color"
+              [style.color]="sel.textColor"
+              [title]="sel.title"
+            >
+              {{ getCodigoTurnoVisual(sel.codigo) || "—" }}
+            </span>
+          }
+          @if (!getTurnosRapidosSeleccionadosDetalle().length) {
+            <span class="calendar-modules-turnos__empty"
+              >Sin turnos seleccionados.</span
+            >
+          }
+        </div>
+      </div>
+    }
+
+    @if (mostrarPanelTipoAsignacion) {
+      @let turnosActivosTipoAsignacion = getTurnosActivosTipoAsignacion();
+      <div class="calendar-modules-turnos__stage">
+        <div class="calendar-modules-turnos__title-row">
+          <div class="calendar-modules-turnos__title">
+            Turnos del módulo seleccionado
+          </div>
+          <span class="calendar-modules-turnos__count-pill">
+            {{ turnosActivosTipoAsignacion.length }} disponibles
+          </span>
+        </div>
+        <div class="calendar-modules-turnos__list">
+          @for (item of turnosActivosTipoAsignacion; track item.key) {
+            <button
+              type="button"
+              class="calendar-modules-turno-chip"
+              [class.calendar-modules-turno-chip--selected]="
+                isTurnoRapidoSeleccionado(item.turno.id, item.modulo)
+              "
+              [style.background]="item.turno.color || '#e2e8f0'"
+              [style.color]="getContrastText(item.turno.color || '#e2e8f0')"
+              [title]="getTurnoChipTooltip(item.turno)"
+              (click)="seleccionarTurnoRapido(item.turno, item.modulo)"
+            >
+              {{ getCodigoTurnoVisual(item.turno.codigo) || "—" }}
+            </button>
+          }
+          @if (!turnosActivosTipoAsignacion.length) {
+            <span class="calendar-modules-turnos__empty">
+              Sin turnos configurados para este módulo.
+            </span>
+          }
+        </div>
+      </div>
+    }
+  </div>
+  @if (mostrandoModalOperadorInactivo) {
+    <div class="modal-overlay" (click)="cerrarModalOperadorInactivo()">
+      <div class="modal-panel" (click)="$event.stopPropagation()">
+        <h3>Operador inactivo</h3>
+        <p>
+          {{ operadorInactivoDetalle.nombre }} está inactivo y no permite
+          asignaciones.
+        </p>
+        <p class="modal-dia-nota">Meses inactivos:</p>
+        <div class="inactivo-meses-grid">
+          @for (mes of operadorInactivoDetalle.meses; track mes) {
+            <span class="inactivo-mes-chip">{{ mes | titlecase }}</span>
+          }
+        </div>
+        <div class="form-actions">
+          <button
+            type="button"
+            class="btn btn-secondary"
+            (click)="cerrarModalOperadorInactivo()"
+          >
+            Cerrar
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (mostrandoModalDiaIncompleto) {
+    <div class="modal-overlay" (click)="cerrarModalDiaIncompleto()">
+      <div
+        class="modal-panel modal-dia-incompleto-panel"
+        (click)="$event.stopPropagation()"
+      >
+        <h3>
+          Día incompleto · {{ modalDiaIncompleto.dia }} /
+          {{ getMonthName(modalDiaIncompleto.mes) | titlecase }}
+          {{ modalDiaIncompleto.anio }}
+        </h3>
+
+        <p class="modal-dia-operador">
+          <strong>Operador:</strong> {{ modalDiaIncompleto.agenteNombre }}
+        </p>
+
+        <div class="modal-dia-incompleto-grid">
+          <div class="modal-dia-incompleto-kpi">
+            <span class="modal-dia-incompleto-kpi__label">Turno</span>
+            <span class="modal-dia-incompleto-kpi__value">
+              {{ modalDiaIncompleto.turnoCodigo || "—" }}
+              ({{ modalDiaIncompleto.turnoHoraInicio }} -
+              {{ modalDiaIncompleto.turnoHoraFin }})
+            </span>
+          </div>
+          <div class="modal-dia-incompleto-kpi">
+            <span class="modal-dia-incompleto-kpi__label">Duración turno</span>
+            <span class="modal-dia-incompleto-kpi__value">{{
+              getDiaIncompletoDuracionTurno()
+            }}</span>
+          </div>
+          <div class="modal-dia-incompleto-kpi">
+            <span class="modal-dia-incompleto-kpi__label"
+              >Franja que cubre</span
+            >
+            <span class="modal-dia-incompleto-kpi__value">
+              {{ modalDiaIncompleto.franjaNombre }}
+              @if (
+                modalDiaIncompleto.franjaHoraInicio &&
+                modalDiaIncompleto.franjaHoraFin
+              ) {
+                ({{ modalDiaIncompleto.franjaHoraInicio }} -
+                {{ modalDiaIncompleto.franjaHoraFin }})
+              }
+            </span>
+          </div>
+          <div class="modal-dia-incompleto-kpi">
+            <span class="modal-dia-incompleto-kpi__label"
+              >Hora de salida esperada</span
+            >
+            <span class="modal-dia-incompleto-kpi__value">{{
+              modalDiaIncompleto.horaSalidaEsperada
+            }}</span>
+          </div>
+        </div>
+
+        <div class="modal-field">
+          Hora inicio real:
+          <input
+            id="modal-dia-incompleto-inicio"
+            name="modalDiaIncompletoInicio"
+            type="time"
+            class="period-input"
+            [(ngModel)]="modalDiaIncompleto.horaInicioReal"
+            [disabled]="guardandoModalDiaIncompleto"
+          />
+        </div>
+
+        <div class="modal-field">
+          Hora fin real:
+          <input
+            id="modal-dia-incompleto-fin"
+            name="modalDiaIncompletoFin"
+            type="time"
+            class="period-input"
+            [(ngModel)]="modalDiaIncompleto.horaFinReal"
+            [disabled]="guardandoModalDiaIncompleto"
+          />
+        </div>
+
+        @if (modalDiaIncompleto.error) {
+          <div class="share-modal__error">{{ modalDiaIncompleto.error }}</div>
+        }
+
+        <div class="form-actions">
+          <button
+            type="button"
+            class="btn btn-primary"
+            (click)="confirmarModalDiaIncompleto()"
+            [disabled]="guardandoModalDiaIncompleto"
+          >
+            {{
+              guardandoModalDiaIncompleto
+                ? "Guardando..."
+                : "Confirmar día incompleto"
+            }}
+          </button>
+          <button
+            type="button"
+            class="btn btn-secondary"
+            (click)="cerrarModalDiaIncompleto()"
+            [disabled]="guardandoModalDiaIncompleto"
+          >
+            Cancelar
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+  <ng-template #calendarTableContent>
+    @let resumenGrid = getResumenTurnosGrid();
+    @let agentesFiltrados = getAgentesFiltrados();
+    <div
+      class="calendar-carousel-shell"
+      [class.calendar-carousel-shell--dragging]="calendarPanActive"
+      tabindex="0"
+      role="region"
+      aria-label="Calendario mensual. Use flechas para desplazarse entre días."
+      (keydown)="onCalendarShellKeydown($event)"
+      (pointerdown)="onCalendarShellPointerDown($event)"
+      (pointermove)="onCalendarShellPointerMove($event)"
+      (pointerup)="onCalendarShellPointerUp($event)"
+      (pointercancel)="onCalendarShellPointerUp($event)"
+    >
+      <div class="calendar-carousel-stage" [ngClass]="calendarAnimClass">
+        <table class="excel-calendar excel-calendar--main">
+          <thead>
+            <tr class="resumen-diario-row">
+              <th class="resumen-diario-label">Conteo diario</th>
+              @for (day of daysInMonthCacheado; track trackByDay($index, day)) {
+                @let resumenDiaItems = getResumenTurnosDiaItems(day);
+                <th class="resumen-diario-cell">
+                  <div class="resumen-diario-chips">
+                    @for (item of resumenDiaItems; track item.codigo) {
+                      <span
+                        class="resumen-diario-chip"
+                        [title]="
+                          getCodigoTurnoVisual(item.codigo) + ': ' + item.valor
+                        "
+                        [style.background]="item.color"
+                        [style.color]="item.textColor"
+                      >
+                        {{
+                          getCodigoTurnoVisual(item.codigo) + " = " + item.valor
+                        }}
+                      </span>
+                    }
+                    @if (!resumenDiaItems.length) {
+                      <span class="resumen-diario-empty">—</span>
+                    }
+                  </div>
+                </th>
+              }
+              @for (codigo of resumenGrid.codigos; track codigo) {
+                <th
+                  class="resumen-turno-header resumen-turno-header--code"
+                ></th>
+              }
+              <th class="resumen-turno-header"></th>
+              <th class="resumen-turno-header"></th>
+            </tr>
+            <tr>
+              <th class="sticky-operador-header">Operador</th>
+              @for (day of daysInMonthCacheado; track trackByDay($index, day)) {
+                <th class="calendar-day-header">
+                  <div class="calendar-day-header-content">
+                    <div class="calendar-day-number">{{ day }}</div>
+                    <div class="calendar-day-week">
+                      {{ getWeekdayShort(day) }}
+                    </div>
+                  </div>
+                </th>
+              }
+              @for (codigo of resumenGrid.codigos; track codigo) {
+                <th class="resumen-turno-header resumen-turno-header--code">
+                  {{ getCodigoTurnoVisual(codigo) }}
+                </th>
+              }
+              <th class="resumen-turno-header" [title]="getResumenTotalTitle()">
+                {{ getResumenTotalHeader() }}
+              </th>
+              <th
+                class="resumen-turno-header"
+                [title]="getResumenCambiosTitle()"
+              >
+                {{ getResumenCambiosHeader() }}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (
+              agente of agentesFiltrados;
+              track trackByAgente($index, agente)
+            ) {
+              <tr>
+                <td class="agente-nombre-cell sticky-operador-cell">
+                  @if (modoZoom) {
+                    <span class="agente-nombre-text agente-nombre-text--line1">
+                      {{ getOperadorNombreLinea1(agente) }}
+                    </span>
+                    @if (getOperadorNombreLinea2(agente)) {
+                      <span
+                        class="agente-nombre-text agente-nombre-text--line2"
+                      >
+                        {{ getOperadorNombreLinea2(agente) }}
+                      </span>
+                    }
+                  } @else {
+                    <span class="agente-nombre-text">
+                      {{ agente.nombre + " " + (agente.apellido || "") }}
+                    </span>
+                  }
+                  @if (!agente.activo) {
+                    <span
+                      class="operador-inactivo-badge"
+                      title="Operador inactivo"
+                      >✕ Inactivo</span
+                    >
+                  }
+                  @for (
+                    cal of getCalendariosSecundarios(agente.id);
+                    track cal
+                  ) {
+                    <span
+                      class="calendario-secundario-badge"
+                      [title]="'Atención: Operador asignado a ' + cal"
+                      >⚠ {{ cal }}</span
+                    >
+                  }
+                </td>
+                @for (
+                  day of daysInMonthCacheado;
+                  track trackByDay($index, day)
+                ) {
+                  @let celdaBackground = getCeldaBackgroundMemo(agente.id, day);
+                  @let celdaLabel = getCeldaLabelMemo(agente.id, day);
+                  @let celdaTextColor = getCeldaTextColorMemo(agente.id, day);
+                  @let celdaSinTurno = esCeldaVaciaMemo(agente.id, day);
+                  @let celdaConSobretiempo =
+                    tieneMarcaSobretiempoMemo(agente.id, day);
+                  <td class="calendar-day-cell">
+                    <button
+                      type="button"
+                      class="celda-turno-btn"
+                      [disabled]="!esAgenteActivo(agente.id)"
+                      (click)="onClickCelda(agente, day, $event)"
+                      (dblclick)="onDoubleClickCelda(agente, day, $event)"
+                    >
+                      <span
+                        class="turno-celda"
+                        [class.turno-celda--supervisor]="
+                          activeModule === 'supervisores'
+                        "
+                        [class.turno-celda--animar]="
+                          debeAnimarCelda(agente.id, day)
+                        "
+                        [class.turno-celda--oculta-filtro]="
+                          debeOcultarCeldaPorFiltro(agente.id, day)
+                        "
+                        [class.turno-celda--coexistencia-blur]="
+                          debeBlurCeldaPorCoexistencia(agente.id, day)
+                        "
+                        [class.subsistencia-marker]="
+                          activeModule === 'subsistencias' &&
+                          !!getSubsistenciaIndicador(agente.id, day)
+                        "
+                        [class.turno-celda--incompleto]="
+                          esDiaIncompleto(agente.id, day)
+                        "
+                        [class.multi-select-target]="
+                          isCeldaSeleccionadaTurnos(agente.id, day)
+                        "
+                        [class.sin-turno]="celdaSinTurno"
+                        [class.sobretiempo-marker]="celdaConSobretiempo"
+                        [attr.title]="
+                          debeOcultarCeldaPorFiltro(agente.id, day)
+                            ? celdaLabel || 'Sin turno'
+                            : null
+                        "
+                        [ngClass]="[
+                            ...getTurnoDecorClasses(
+                              getHorasMensualesCelda(
+                                agente.id,
+                                selectedYear,
+                                selectedMonth,
+                                day
+                              )
+                            ),
+                            activeModule === 'subsistencias' && esSubsistenciaInvalida(agente.id, day)
+                              ? 'subsistencia-invalida'
+                              : ''
+                          ]"
+                        [ngStyle]="{
+                          background: celdaBackground,
+                          color: celdaTextColor,
+                        }"
+                      >
+                        {{ celdaLabel || "—" }}
+                      </span>
+                    </button>
+                  </td>
+                }
+                @for (codigo of resumenGrid.codigos; track codigo) {
+                  <td class="resumen-turno-cell">
+                    {{
+                      formatResumenGridValue(
+                        resumenGrid.porAgente[agente.id]?.[codigo] || 0
+                      )
+                    }}
+                  </td>
+                }
+                <td class="resumen-turno-cell resumen-turno-cell--total">
+                  {{
+                    formatResumenGridValue(
+                      resumenGrid.totalDiasPorAgente[agente.id] || 0
+                    )
+                  }}
+                </td>
+                <td class="resumen-turno-cell resumen-turno-cell--cambios">
+                  {{
+                    formatResumenCambiosValue(
+                      resumenGrid.totalCambiosPorAgente[agente.id] || 0
+                    )
+                  }}
+                </td>
+              </tr>
+            }
+          </tbody>
+          @if (mostrarFranjasHorarias) {
+            <tfoot>
+              <tr class="totales-row">
+                <td class="totales-label sticky-operador-cell">
+                  Operadores / día
+                </td>
+                @for (
+                  day of daysInMonthCacheado;
+                  track trackByDay($index, day)
+                ) {
+                  <td
+                    class="totales-cell"
+                    [class.totales-td-cero]="getOperadoresPorDia(day) === 0"
+                    [class.totales-td-bajo]="
+                      getOperadoresPorDia(day) > 0 &&
+                      getOperadoresPorDia(day) < 3
+                    "
+                    [class.totales-td-ok]="getOperadoresPorDia(day) >= 3"
+                  >
+                    <span class="totales-count">{{
+                      getOperadoresPorDia(day) || "—"
+                    }}</span>
+                  </td>
+                }
+                @for (codigo of resumenGrid.codigos; track codigo) {
+                  <td class="resumen-turno-cell resumen-turno-cell--footer">
+                    {{
+                      formatResumenGridValue(
+                        resumenGrid.totalPorCodigo[codigo] || 0
+                      )
+                    }}
+                  </td>
+                }
+                <td
+                  class="resumen-turno-cell resumen-turno-cell--footer resumen-turno-cell--total"
+                >
+                  {{ formatResumenGridValue(resumenGrid.totalDiasMes || 0) }}
+                </td>
+                <td
+                  class="resumen-turno-cell resumen-turno-cell--footer resumen-turno-cell--cambios"
+                >
+                  {{
+                    formatResumenCambiosValue(resumenGrid.totalCambiosMes || 0)
+                  }}
+                </td>
+              </tr>
+
+              @if (franjasLoading) {
+                <tr class="franjas-inline-status-row">
+                  <td
+                    class="franjas-inline-status-cell sticky-operador-cell"
+                    [attr.colspan]="
+                      1 +
+                      daysInMonthCacheado.length +
+                      resumenGrid.codigos.length +
+                      2
+                    "
+                  >
+                    Cargando franjas horarias...
+                  </td>
+                </tr>
+              }
+
+              @if (!franjasLoading && franjas.length === 0) {
+                <tr class="franjas-inline-status-row">
+                  <td
+                    class="franjas-inline-status-cell franjas-inline-status-cell--empty sticky-operador-cell"
+                    [attr.colspan]="
+                      1 +
+                      daysInMonthCacheado.length +
+                      resumenGrid.codigos.length +
+                      2
+                    "
+                  >
+                    No hay franjas horarias configuradas.
+                  </td>
+                </tr>
+              }
+
+              @if (!franjasLoading && franjas.length > 0) {
+                @for (row of coberturaFranjasCacheado; track row) {
+                  <tr class="franjas-inline-row">
+                    <td class="franjas-inline-label sticky-operador-cell">
+                      <span class="franjas-inline-nombre">{{
+                        row.franja.nombre
+                      }}</span>
+                      <span class="franjas-inline-horario">
+                        {{ row.franja.hora_inicio.slice(0, 5) }}–{{
+                          row.franja.hora_fin.slice(0, 5)
+                        }}
+                      </span>
+                    </td>
+                    @for (
+                      count of row.counts;
+                      track trackByDay($index, count)
+                    ) {
+                      <td
+                        class="franjas-inline-count"
+                        [class.franjas-cero]="count === 0"
+                        [class.franjas-bajo]="count > 0 && count < 3"
+                        [class.franjas-ok]="count >= 3"
+                      >
+                        <span class="franjas-count-val">{{
+                          count || "—"
+                        }}</span>
+                      </td>
+                    }
+                    @for (codigo of resumenGrid.codigos; track codigo) {
+                      <td class="franjas-inline-tail"></td>
+                    }
+                    <td class="franjas-inline-tail"></td>
+                    <td class="franjas-inline-tail"></td>
+                  </tr>
+                }
+              }
+            </tfoot>
+          }
+        </table>
+      </div>
+    </div>
+  </ng-template>
+
+  @if (modoZoom) {
+    <div
+      class="zoom-overlay--active"
+      (click)="$event.target === $event.currentTarget && toggleZoom()"
+    >
+      <div class="zoom-panel--active">
+        <div class="zoom-toolbar" (click)="$event.stopPropagation()">
+          <button
+            type="button"
+            class="zoom-tool-btn"
+            (click)="zoomOut()"
+            title="Reducir zoom"
+          >
+            −
+          </button>
+          <span class="zoom-scale-pill">{{ zoomScaleLabel() }}</span>
+          <button
+            type="button"
+            class="zoom-tool-btn"
+            (click)="zoomIn()"
+            title="Aumentar zoom"
+          >
+            +
+          </button>
+          <button
+            type="button"
+            class="zoom-tool-btn zoom-tool-btn--reset"
+            (click)="resetZoomScale()"
+            title="Restablecer"
+          >
+            100%
+          </button>
+        </div>
+        <button
+          type="button"
+          class="zoom-close-btn"
+          (click)="toggleZoom()"
+          title="Cerrar vista ampliada"
+        >
+          ✕
+        </button>
+        <div class="zoom-quick-assign" (click)="$event.stopPropagation()">
+          <div
+            class="calendar-controls calendar-modules-turnos calendar-modules-turnos--compact"
+          >
+            <div class="calendar-modules-turnos__topbar">
+              <div class="tabs-header-row tabs-header-row--compact">
+                <span class="zoom-quick-assign__title"
+                  >Asignación rápida · Compacto</span
+                >
+                <label class="tipo-asignacion-toggle">
+                  <input
+                    type="checkbox"
+                    [(ngModel)]="mostrarPanelTipoAsignacion"
+                    name="mostrarPanelTipoAsignacionZoom"
+                  />
+                  Activar tipo de asignación
+                </label>
+                @if (mostrarPanelTipoAsignacion) {
+                  <label class="tabs-multi-select-label">
+                    <span>Modo:</span>
+                    <select
+                      id="modo-asignacion-multiple-zoom"
+                      name="modoAsignacionMultipleZoom"
+                      class="period-input"
+                      [(ngModel)]="modoAsignacionMultiple"
+                      (ngModelChange)="onModoAsignacionMultipleChange($event)"
+                    >
+                      <option [ngValue]="'simple'">Simple</option>
+                      <option
+                        [ngValue]="'doble'"
+                        [disabled]="isModoMultipleNoPermitido()"
+                      >
+                        Doble
+                      </option>
+                    </select>
+                  </label>
+                }
+              </div>
+
+              @if (mostrarPanelTipoAsignacion) {
+                <div class="calendar-modules-turnos__quick-stats">
+                  <span class="calendar-modules-turnos__stat-pill">
+                    Módulo:
+                    {{
+                      getModuloBadge(getModuloTabActivoTipoAsignacion())
+                        ?.label ||
+                        activeModuleLabel ||
+                        "Turnos"
+                    }}
+                  </span>
+                  <span class="calendar-modules-turnos__stat-pill">
+                    Modo: {{ modoAsignacionMultiple | titlecase }}
+                  </span>
+                  @if (modoAsignacionMultiple !== "simple") {
+                    <span class="calendar-modules-turnos__stat-pill">
+                      Seleccionados: {{ turnosRapidosSeleccionados.length }}
+                    </span>
+                  }
+                </div>
+              }
+            </div>
+
+            @if (mostrarPanelTipoAsignacion) {
+              <nav
+                class="module-tabs-3d module-tabs-3d--compact"
+                aria-label="Tipo de asignación en vista compacta"
+              >
+                @for (
+                  module of getCalendarModulesVisiblesTipoAsignacion();
+                  track module
+                ) {
+                  <button
+                    type="button"
+                    class="module-tab-3d"
+                    [class.module-tab-3d--active]="
+                      getModuloTabActivoTipoAsignacion() === module.key
+                    "
+                    [style.--module-color]="module.color"
+                    (click)="seleccionarCalendario(module.key)"
+                  >
+                    {{ module.label }}
+                  </button>
+                }
+              </nav>
+            } @else {
+              <div class="calendar-modules-turnos__empty">
+                Tipo de asignación desactivado.
+              </div>
+            }
+
+            @if (
+              mostrarPanelTipoAsignacion && modoAsignacionMultiple !== "simple"
+            ) {
+              <div
+                class="calendar-modules-turnos__selected-wrap calendar-modules-turnos__selected-wrap--compact"
+              >
+                <div class="calendar-modules-turnos__selected-title">
+                  Turnos seleccionados:
+                </div>
+                <button
+                  type="button"
+                  class="calendar-modules-turnos__clear-btn"
+                  [disabled]="!turnosRapidosSeleccionados.length"
+                  (click)="limpiarTurnosRapidosSeleccionados()"
+                  title="Deseleccionar todos los turnos elegidos"
+                >
+                  Limpiar selección
+                </button>
+                <div class="calendar-modules-turnos__selected-list">
+                  @for (
+                    sel of getTurnosRapidosSeleccionadosDetalle();
+                    track sel.key
+                  ) {
+                    <span
+                      class="calendar-modules-turno-chip calendar-modules-turno-chip--selected-summary"
+                      [style.background]="sel.color"
+                      [style.color]="sel.textColor"
+                      [title]="sel.title"
+                    >
+                      {{ getCodigoTurnoVisual(sel.codigo) || "—" }}
+                    </span>
+                  }
+                  @if (!getTurnosRapidosSeleccionadosDetalle().length) {
+                    <span class="calendar-modules-turnos__empty"
+                      >Sin turnos seleccionados.</span
+                    >
+                  }
+                </div>
+              </div>
+            }
+
+            @if (mostrarPanelTipoAsignacion) {
+              @let turnosActivosTipoAsignacion =
+                getTurnosActivosTipoAsignacion();
+              <div class="calendar-modules-turnos__stage">
+                <div class="calendar-modules-turnos__title-row">
+                  <div class="calendar-modules-turnos__title">
+                    Turnos del módulo seleccionado
+                  </div>
+                  <span class="calendar-modules-turnos__count-pill">
+                    {{ turnosActivosTipoAsignacion.length }} disponibles
+                  </span>
+                </div>
+                <div class="calendar-modules-turnos__list">
+                  @for (item of turnosActivosTipoAsignacion; track item.key) {
+                    <button
+                      type="button"
+                      class="calendar-modules-turno-chip"
+                      [class.calendar-modules-turno-chip--selected]="
+                        isTurnoRapidoSeleccionado(item.turno.id, item.modulo)
+                      "
+                      [style.background]="item.turno.color || '#e2e8f0'"
+                      [style.color]="
+                        getContrastText(item.turno.color || '#e2e8f0')
+                      "
+                      [title]="getTurnoChipTooltip(item.turno)"
+                      (click)="seleccionarTurnoRapido(item.turno, item.modulo)"
+                    >
+                      {{ getCodigoTurnoVisual(item.turno.codigo) || "—" }}
+                    </button>
+                  }
+                  @if (!turnosActivosTipoAsignacion.length) {
+                    <span class="calendar-modules-turnos__empty">
+                      Sin turnos configurados para este módulo.
+                    </span>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+        <div
+          class="calendar-main-card"
+          [style.transform]="'scale(' + zoomScale + ')'"
+        >
+          <ng-container *ngTemplateOutlet="calendarTableContent"></ng-container>
+        </div>
+      </div>
+    </div>
+  } @else {
+    <div class="calendar-main-card">
+      <ng-container *ngTemplateOutlet="calendarTableContent"></ng-container>
+    </div>
+  }
+  <!-- /zoom-panel/overlay -->
+
+  @if (cargando && !mostrandoProgresoBulk) {
+    <div class="spinner-overlay">
+      <div class="spinner">Guardando asignaciones...</div>
+    </div>
+  }
+
+  @if (mostrandoProgresoBulk) {
+    <div class="bulk-progress">
+      <div class="bulk-progress__label">{{ progresoBulkTexto }}</div>
+      <div class="bulk-progress__track">
+        <div
+          class="bulk-progress__fill"
+          [style.width.%]="progresoBulkPct"
+        ></div>
+      </div>
+      <div class="bulk-progress__percent">{{ progresoBulkPct }}%</div>
+    </div>
+  }
+
+  @if (mostrandoModalAlcance) {
+    <div class="modal-overlay" (click)="cerrarModalAlcance()">
+      <div class="modal-panel" (click)="$event.stopPropagation()">
+        <h3>
+          {{ "Eliminar todas las secciones" }}
+        </h3>
+        <p>Seleccione el alcance de la operación:</p>
+        <div class="scope-options">
+          <label>
+            <input
+              type="radio"
+              name="alcance"
+              value="mes"
+              [(ngModel)]="alcanceSeleccionado"
+            />
+            Mes seleccionado
+          </label>
+          <label>
+            <input
+              type="radio"
+              name="alcance"
+              value="anio"
+              [(ngModel)]="alcanceSeleccionado"
+            />
+            Año completo
+          </label>
+        </div>
+        <div class="form-actions">
+          <button
+            type="button"
+            class="btn btn-primary"
+            (click)="confirmarModalAlcance()"
+          >
+            Confirmar
+          </button>
+          <button
+            type="button"
+            class="btn btn-secondary"
+            (click)="cerrarModalAlcance()"
+          >
+            Cancelar
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (mostrandoModalDia) {
+    <div class="modal-overlay" (click)="cerrarModalDia()">
+      <div
+        class="modal-panel modal-dia-panel"
+        (click)="$event.stopPropagation()"
+      >
+        <h3>
+          Editar día {{ modalDia.dia }} /
+          {{ getMonthName(modalDia.mes) | titlecase }} {{ modalDia.anio }}
+        </h3>
+        <p class="modal-dia-operador">
+          <strong>Operador:</strong> {{ modalDia.agenteNombre }}
+        </p>
+        @if (activeModule !== "sobretiempos") {
+          @if (activeModule === "turnos" && modulosEditablesModalDia.length) {
+            <label class="modal-field">
+              Módulo a editar:
+              <select
+                id="modal-dia-modulo-edicion"
+                name="modalDiaModuloEdicion"
+                class="period-input"
+                [(ngModel)]="modalDia.moduloEdicion"
+                (ngModelChange)="onCambioModuloEdicionModal()"
+                [disabled]="guardandoModalDia"
+              >
+                @for (item of modulosEditablesModalDia; track item.modulo) {
+                  <option [ngValue]="item.modulo">
+                    {{ item.label }} ({{
+                      getCodigoTurnoVisual(item.codigo) || "—"
+                    }})
+                  </option>
+                }
+              </select>
+            </label>
+          }
+          <label class="modal-field">
+            Turno:
+            <select
+              id="modal-dia-turno"
+              name="modalDiaTurnoId"
+              class="period-input"
+              [(ngModel)]="modalDia.turnoId"
+              [disabled]="guardandoModalDia"
+            >
+              <option [ngValue]="null">Sin turno</option>
+              @for (turno of turnosModalDisponibles; track turno) {
+                <option [ngValue]="turno.id">
+                  {{ getCodigoTurnoVisual(turno.codigo) || "—" }}
+                </option>
+              }
+            </select>
+          </label>
+        }
+        @if (activeModule === "sobretiempos") {
+          <div>
+            <p class="modal-dia-nota">
+              Registro de asignación de sobretiempo para este operador y día.
+            </p>
+            <div class="modal-field">
+              Hora inicio:
+              <input
+                id="modal-dia-hora-inicio"
+                name="modalDiaHoraInicio"
+                type="time"
+                class="period-input"
+                [(ngModel)]="modalDia.horaInicio"
+                [disabled]="guardandoModalDia"
+              />
+            </div>
+            <div class="modal-field">
+              Hora fin:
+              <input
+                id="modal-dia-hora-fin"
+                name="modalDiaHoraFin"
+                type="time"
+                class="period-input"
+                [(ngModel)]="modalDia.horaFin"
+                [disabled]="guardandoModalDia"
+              />
+            </div>
+            <p class="modal-dia-nota">
+              Total: <strong>{{ getSobretiempoPreview().total }}h</strong> |
+              Nocturnas:
+              <strong>{{ getSobretiempoPreview().nocturnas }}h</strong>
+              <br />
+              El sistema registra extraordinarias (100%) o suplementarias (50%)
+              según la selección realizada.
+            </p>
+          </div>
+        }
+        <div class="form-actions">
+          <button
+            type="button"
+            class="btn btn-primary"
+            (click)="guardarModalDia()"
+            [disabled]="guardandoModalDia"
+          >
+            {{ guardandoModalDia ? "Guardando..." : "Guardar" }}
+          </button>
+          <button
+            type="button"
+            class="btn btn-secondary"
+            (click)="cerrarModalDia()"
+            [disabled]="guardandoModalDia"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            class="btn btn-danger"
+            (click)="eliminarDiaEnTodosCalendarios()"
+            [disabled]="guardandoModalDia"
+          >
+            Eliminar en todos los calendarios
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (mostrandoModalSobretiempoRapido) {
+    <div class="modal-overlay" (click)="cerrarModalSobretiempoRapido()">
+      <div
+        class="modal-panel modal-dia-panel"
+        (click)="$event.stopPropagation()"
+      >
+        <h3>
+          Sobretiempo día {{ modalSobretiempoRapido.dia }} /
+          {{ getMonthName(modalSobretiempoRapido.mes) | titlecase }}
+          {{ modalSobretiempoRapido.anio }}
+        </h3>
+        <p class="modal-dia-operador">
+          <strong>Operador:</strong> {{ modalSobretiempoRapido.agenteNombre }}
+        </p>
+        <label class="modal-field">
+          Turno del calendario Turnos:
+          <select
+            class="period-input"
+            [(ngModel)]="modalSobretiempoRapido.turnoBaseId"
+            [disabled]="guardandoModalSobretiempoRapido"
+          >
+            <option [ngValue]="null">— Seleccione turno —</option>
+            @for (
+              turno of turnosBaseSobretiempoRapidoDisponibles;
+              track turno.id
+            ) {
+              <option [ngValue]="turno.id">
+                {{ getTurnoConHorarioLabel(turno) }}
+              </option>
+            }
+          </select>
+        </label>
+        <p class="modal-dia-nota">
+          Turno base seleccionado:
+          <strong>{{ getTurnoBaseSobretiempoRapido() }}</strong>
+        </p>
+        @if (objetivosSobretiempoRapido.length > 1) {
+          <p class="modal-dia-nota">
+            Se aplicará a
+            <strong>{{ objetivosSobretiempoRapido.length }}</strong> celdas
+            seleccionadas.
+          </p>
+        }
+        @if (!puedeSeleccionarClaseSobretiempoRapido) {
+          <p class="modal-dia-nota">
+            Primero seleccione un turno base para habilitar la clase de
+            sobretiempo.
+          </p>
+        }
+        <label class="modal-field">
+          Clase de sobretiempo:
+          <select
+            class="period-input"
+            [(ngModel)]="modalSobretiempoRapido.claseSobretiempo"
+            [disabled]="
+              guardandoModalSobretiempoRapido ||
+              !puedeSeleccionarClaseSobretiempoRapido
+            "
+          >
+            <option value="100">Extraordinarias (100%)</option>
+            <option value="50">Suplementarias (50%)</option>
+            <option value="25">25% / Nocturna</option>
+          </select>
+        </label>
+        @if (modalSobretiempoRapido.claseSobretiempo === "50") {
+          <div class="modal-field">
+            Hora inicio:
+            <input
+              type="time"
+              class="period-input"
+              [(ngModel)]="modalSobretiempoRapido.horaInicio"
+              [disabled]="
+                guardandoModalSobretiempoRapido ||
+                !puedeSeleccionarClaseSobretiempoRapido
+              "
+            />
+          </div>
+          <div class="modal-field">
+            Hora fin:
+            <input
+              type="time"
+              class="period-input"
+              [(ngModel)]="modalSobretiempoRapido.horaFin"
+              [disabled]="
+                guardandoModalSobretiempoRapido ||
+                !puedeSeleccionarClaseSobretiempoRapido
+              "
+            />
+          </div>
+        }
+        <div class="form-actions">
+          <button
+            type="button"
+            class="btn btn-primary"
+            (click)="guardarModalSobretiempoRapido()"
+            [disabled]="
+              guardandoModalSobretiempoRapido ||
+              !puedeSeleccionarClaseSobretiempoRapido
+            "
+          >
+            {{ guardandoModalSobretiempoRapido ? "Guardando..." : "Guardar" }}
+          </button>
+          <button
+            type="button"
+            class="btn btn-secondary"
+            (click)="cerrarModalSobretiempoRapido()"
+            [disabled]="guardandoModalSobretiempoRapido"
+          >
+            Cancelar
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (mostrandoModalTipoCambioRapido) {
+    <div class="modal-overlay" (click)="cerrarModalTipoCambioRapido()">
+      <div class="modal-panel" (click)="$event.stopPropagation()">
+        <h3>Tipo de cambio de turno</h3>
+        <p class="modal-dia-nota">
+          Seleccione cómo registrar el intercambio realizado entre operadores.
+        </p>
+        <div class="scope-options">
+          <label>
+            <input
+              type="radio"
+              name="tipoCambioRapido"
+              value="operador"
+              [(ngModel)]="tipoCambioRapidoSeleccionado"
+              [disabled]="guardandoCambioRapido"
+            />
+            Cambio por operador
+          </label>
+          <label>
+            <input
+              type="radio"
+              name="tipoCambioRapido"
+              value="empresa"
+              [(ngModel)]="tipoCambioRapidoSeleccionado"
+              [disabled]="guardandoCambioRapido"
+            />
+            Cambio por empresa
+          </label>
+        </div>
+        <div class="form-actions">
+          <button
+            type="button"
+            class="btn btn-primary"
+            (click)="confirmarTipoCambioRapido()"
+            [disabled]="guardandoCambioRapido"
+          >
+            {{ guardandoCambioRapido ? "Aplicando..." : "Aplicar cambio" }}
+          </button>
+          <button
+            type="button"
+            class="btn btn-secondary"
+            (click)="cerrarModalTipoCambioRapido()"
+            [disabled]="guardandoCambioRapido"
+          >
+            Cancelar
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (notificacionesProximoVencimiento.length && activeModule === "turnos") {
+    <div class="notificaciones-vencimiento">
+      <h4>Notificaciones de vencimiento de módulos</h4>
+      <ul>
+        @for (notif of notificacionesProximoVencimiento; track notif) {
+          <li [class.urgente]="notif.diasRestantes === 0">
+            <strong
+              >{{ notif.agente.nombre }}
+              {{ notif.agente.apellido || "" }}</strong
+            >
+            - {{ notif.modulo }} termina el {{ notif.fechaFin }}
+            @if (notif.diasRestantes === 0) {
+              <span class="badge-urgente">¡Hoy!</span>
+            } @else if (notif.diasRestantes === 1) {
+              <span class="badge-advertencia">Mañana</span>
+            } @else {
+              <span class="badge-info">En {{ notif.diasRestantes }} días</span>
+            }
+          </li>
+        }
+      </ul>
+    </div>
+  }
+
+  @if (mostrandoAsignarModulos) {
+    <div class="modal-overlay" (click)="cerrarAsignarModulos()">
+      <div
+        class="modal-panel modal-panel-wide"
+        (click)="$event.stopPropagation()"
+      >
+        <h3>Asignar módulos · {{ selectedYear }}</h3>
+
+        @if (advertenciasPertenenciaModulos.length) {
+          <div class="notificaciones-asignacion">
+            <h4>Advertencias</h4>
+            <ul>
+              @for (
+                aviso of advertenciasPertenenciaModulos;
+                track aviso.mensaje
+              ) {
+                <li
+                  style="
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    gap: 8px;
+                  "
+                >
+                  <span>⚠ {{ aviso.mensaje }}</span>
+                  <button
+                    type="button"
+                    class="btn btn-danger"
+                    [disabled]="retirandoCalendariosPorAgente[aviso.agenteId]"
+                    (click)="retirarCalendariosOperadorMes(aviso.agenteId)"
+                    title="Retirar calendarios de este operador en el mes actual"
+                  >
+                    {{
+                      retirandoCalendariosPorAgente[aviso.agenteId]
+                        ? "..."
+                        : "✕"
+                    }}
+                  </button>
+                </li>
+              }
+            </ul>
+          </div>
+        }
+
+        @if (notificacionesModulos.length) {
+          <div class="notificaciones-asignacion">
+            <h4>Asignaciones realizadas</h4>
+            <ul>
+              @for (msg of notificacionesModulos; track msg) {
+                <li>✓ {{ msg }}</li>
+              }
+            </ul>
+          </div>
+        }
+
+        @if (pasoAsignarModulos === "seleccion") {
+          <div class="asignar-modulos-grid">
+            <div class="asignar-modulos-col">
+              <h4>1. Seleccionar operadores</h4>
+              <div class="bulk-toolbar">
+                <span>
+                  Seleccionados:
+                  <strong>{{ getTotalOperadoresSeleccionados() }}</strong> /
+                  {{ getOperadoresParaAsignarModulos().length }}
+                </span>
+                <button
+                  type="button"
+                  class="btn btn-secondary"
+                  (click)="seleccionarTodosOperadores()"
+                >
+                  Seleccionar todos
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-secondary"
+                  (click)="limpiarSeleccionOperadores()"
+                >
+                  Limpiar
+                </button>
+              </div>
+              <div class="bulk-list bulk-list-xl">
+                @for (
+                  agente of getOperadoresParaAsignarModulos();
+                  track agente
+                ) {
+                  <label class="bulk-item">
+                    <input
+                      [id]="'modulos-op-' + agente.id"
+                      [name]="'operadoresSeleccionadosModulos_' + agente.id"
+                      type="checkbox"
+                      [ngModel]="
+                        operadoresSeleccionadosModulos[agente.id] || false
+                      "
+                      (ngModelChange)="
+                        operadoresSeleccionadosModulos[agente.id] = $event
+                      "
+                    />
+                    <span>{{ agente.nombre }} {{ agente.apellido || "" }}</span>
+                  </label>
+                }
+              </div>
+            </div>
+
+            <div class="asignar-modulos-col">
+              <h4>2. Seleccionar calendarios</h4>
+              <p class="nota-calendarios">
+                Puede seleccionar uno o varios calendarios para configurar por
+                mes y día.
+              </p>
+              <div class="bulk-list">
+                @for (modulo of getModulosAsignablesWizard(); track modulo) {
+                  <label class="bulk-item">
+                    <input
+                      [id]="'modulos-cal-' + modulo.key"
+                      [name]="'calendariosSeleccionadosModulos_' + modulo.key"
+                      type="checkbox"
+                      [ngModel]="
+                        calendariosSeleccionadosModulos[modulo.key] || false
+                      "
+                      (ngModelChange)="
+                        calendariosSeleccionadosModulos[modulo.key] = $event
+                      "
+                    />
+                    <span
+                      class="modulo-badge"
+                      [style.background]="getModuloBadge(modulo.key)?.color"
+                      [style.color]="
+                        contrastTextColor(
+                          getModuloBadge(modulo.key)?.color || '#ffffff'
+                        )
+                      "
+                    >
+                      {{ modulo.label }}
+                    </span>
+                  </label>
+                }
+              </div>
+            </div>
+          </div>
+        }
+
+        @if (pasoAsignarModulos === "detalle") {
+          <div class="modulos-rango-meses">
+            <span class="modulos-rango-info"
+              >Seleccione un mes para configurar días y turnos</span
+            >
+            <div class="wizard-anual-meses">
+              @for (m of months; track m) {
+                <button
+                  type="button"
+                  class="wizard-anual-mes-btn"
+                  [class.wizard-anual-mes-btn--active]="
+                    modulosMesSeleccionadoDetalle === m
+                  "
+                  [class.wizard-anual-mes-btn--assigned]="
+                    modulosMesAsignadoConfirmado === m
+                  "
+                  (click)="seleccionarMesDetalleModulos(m)"
+                >
+                  {{ getMonthName(m) | titlecase }}
+                  @if (modulosMesAsignadoConfirmado === m) {
+                    <span class="mes-badge-ok">✓</span>
+                  }
+                </button>
+              }
+            </div>
+          </div>
+
+          @if (!modulosMesSeleccionadoDetalle) {
+            <div class="modulos-rango-info">
+              Primero seleccione un mes para desplegar los días.
+            </div>
+          }
+
+          @if (modulosMesSeleccionadoDetalle) {
+            <div class="asignar-modulos-detalle-grid">
+              @for (
+                modulo of getCalendariosSeleccionadosModulos();
+                track modulo
+              ) {
+                <section class="asignar-modulos-col">
+                  <h4>
+                    {{ getModuloBadge(modulo)?.label || modulo }} ·
+                    {{
+                      getMonthName(modulosMesSeleccionadoDetalle) | titlecase
+                    }}
+                  </h4>
+
+                  <div class="wizard-assign-toolbar">
+                    @if (modulo === "sobretiempos") {
+                      <select
+                        id="modulos-tipo-sobretiempo"
+                        name="modulosTipoSobretiempo"
+                        class="period-input"
+                        [(ngModel)]="modulosTipoSobretiempo"
+                      >
+                        <option [ngValue]="'extra'">
+                          Horas Extraordinarias 100% (++)
+                        </option>
+                        <option [ngValue]="'suplementaria'">
+                          Horas Suplementarias 50% (+)
+                        </option>
+                        <option [ngValue]="'nocturna'">
+                          Horas Nocturnas (#)
+                        </option>
+                      </select>
+                    }
+                    @if (modulo !== "sobretiempos") {
+                      <select
+                        [id]="'modulos-turno-' + modulo"
+                        [name]="
+                          'modulosTurnoSeleccionadoPorCalendario_' + modulo
+                        "
+                        class="period-input"
+                        [(ngModel)]="
+                          modulosTurnoSeleccionadoPorCalendario[modulo]
+                        "
+                      >
+                        <option [ngValue]="null">— Turno —</option>
+                        @for (
+                          turno of getTurnosPorModulo(modulo);
+                          track turno.id
+                        ) {
+                          <option [ngValue]="turno.id">
+                            {{ getCodigoTurnoVisual(turno.codigo) || "—" }}
+                          </option>
+                        }
+                      </select>
+                    }
+                    <button
+                      type="button"
+                      class="btn btn-secondary"
+                      (click)="limpiarDiasModulo(modulo)"
+                    >
+                      ✕ Limpiar días
+                    </button>
+                  </div>
+
+                  <div class="cambio-turno-mes-grid">
+                    @for (dia of getDiasMesDetalleModulos(); track dia) {
+                      <button
+                        type="button"
+                        class="cambio-turno-dia"
+                        [class.cambio-turno-dia--active]="
+                          isDiaModuloSeleccionado(modulo, dia)
+                        "
+                        (click)="toggleDiaModulo(modulo, dia)"
+                      >
+                        <span class="cambio-turno-dia__num">{{ dia }}</span>
+                        <span class="cambio-turno-dia__count">{{
+                          getWeekdayShortForMonth(
+                            modulosMesSeleccionadoDetalle!,
+                            dia
+                          )
+                        }}</span>
+                      </button>
+                    }
+                  </div>
+                </section>
+              }
+            </div>
+          }
+        }
+
+        <div class="form-actions">
+          @if (pasoAsignarModulos === "seleccion") {
+            <button
+              type="button"
+              class="btn btn-primary"
+              (click)="guardarAsignacionModulos()"
+              [disabled]="guardandoAsignacionModulos"
+            >
+              Continuar
+            </button>
+          }
+          @if (pasoAsignarModulos === "detalle") {
+            <button
+              type="button"
+              class="btn btn-secondary"
+              (click)="volverSeleccionModulos()"
+              [disabled]="guardandoAsignacionModulos"
+            >
+              ← Volver
+            </button>
+            <button
+              type="button"
+              class="btn btn-primary"
+              (click)="confirmarAsignacionModulosDetalle()"
+              [disabled]="
+                guardandoAsignacionModulos || !modulosMesSeleccionadoDetalle
+              "
+            >
+              {{
+                guardandoAsignacionModulos
+                  ? "Guardando..."
+                  : "Confirmar asignación"
+              }}
+            </button>
+          }
+          <button
+            type="button"
+            class="btn btn-secondary"
+            (click)="cerrarAsignarModulos()"
+            [disabled]="guardandoAsignacionModulos"
+          >
+            Cerrar
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+  @if (mostrandoModalCrearCalendario) {
+    <div
+      class="modal-overlay"
+      (click)="!creandoCalendario && cerrarModalCrearCalendario()"
+    >
+      <div
+        class="modal-panel modal-wizard"
+        [class.modal-wizard--step3-focus]="
+          wizardCompactView && pasoActualCreacion === 3
+        "
+        (click)="$event.stopPropagation()"
+      >
+        <!-- Header con progreso -->
+        <div class="wizard-header">
+          <div class="wizard-header-top">
+            <h3>Crear Calendario · {{ selectedYear }}</h3>
+            <p class="wizard-header-subtitle">
+              Flujo guiado con revisión en vivo: ya no necesitas volver atrás
+              para validar cambios.
+            </p>
+          </div>
+          <div class="wizard-steps wizard-steps--clickable">
+            <button
+              type="button"
+              class="wizard-step wizard-step-btn"
+              [class.active]="pasoActualCreacion === 1"
+              [class.completed]="pasoActualCreacion > 1"
+              (click)="pasoActualCreacion = 1"
+            >
+              <span class="step-number">1</span>
+              <span class="step-label">Alcance</span>
+            </button>
+            <div class="wizard-line"></div>
+            <button
+              type="button"
+              class="wizard-step wizard-step-btn"
+              [class.active]="pasoActualCreacion === 2"
+              [class.completed]="pasoActualCreacion > 2"
+              (click)="pasoActualCreacion = 2"
+            >
+              <span class="step-number">2</span>
+              <span class="step-label">Calendario</span>
+            </button>
+            <div class="wizard-line"></div>
+            <button
+              type="button"
+              class="wizard-step wizard-step-btn"
+              [class.active]="pasoActualCreacion === 3"
+              (click)="pasoActualCreacion = 3"
+            >
+              <span class="step-number">3</span>
+              <span class="step-label">Reglas y vista previa</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="wizard-shell">
+          <div class="wizard-main">
+            <!-- PASO 1: Alcance -->
+            @if (pasoActualCreacion === 1) {
+              <div class="wizard-content">
+                <h4>Paso 1: Definir alcance</h4>
+                <p class="step-description">
+                  Elija si la construcción será mensual o anual.
+                </p>
+
+                <div class="clase-turno-lista">
+                  <div class="clase-turno-item">
+                    <span class="operador-nombre">Tipo de construcción</span>
+                    <div class="clase-turno-opciones">
+                      <label class="radio-compact">
+                        <input
+                          type="radio"
+                          name="wizardScopeCreacion"
+                          [checked]="wizardScopeCreacion === 'mensual'"
+                          (change)="onWizardScopeChange('mensual')"
+                        />
+                        <span>Mensual</span>
+                      </label>
+                      <label class="radio-compact">
+                        <input
+                          type="radio"
+                          name="wizardScopeCreacion"
+                          [checked]="wizardScopeCreacion === 'anual'"
+                          (change)="onWizardScopeChange('anual')"
+                        />
+                        <span>Anual</span>
+                      </label>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="wizard-calendario-clase-bloque">
+                  <div class="wizard-calendario-clase-head">
+                    <span class="wizard-calendario-clase-title"
+                      >Operadores y ciclo inicial (4-2 / 5-2)</span
+                    >
+                    <div class="toolbar-actions">
+                      <button
+                        type="button"
+                        class="btn-compact btn-secondary"
+                        (click)="asignarClaseATodos('4-2')"
+                      >
+                        Todos 4-2
+                      </button>
+                      <button
+                        type="button"
+                        class="btn-compact btn-secondary"
+                        (click)="asignarClaseATodos('5-2')"
+                      >
+                        Todos 5-2
+                      </button>
+                    </div>
+                  </div>
+                  <div class="operadores-grid">
+                    @for (
+                      agente of getOperadoresPaso2Wizard();
+                      track agente.id
+                    ) {
+                      <div class="checkbox-card checkbox-card--inline">
+                        <span class="operador-nombre"
+                          >{{ agente.nombre }} {{ agente.apellido || "" }}</span
+                        >
+                        <select
+                          class="period-input"
+                          [ngModel]="getClaseTurnoOperadorWizard(agente.id)"
+                          (ngModelChange)="
+                            setClaseTurnoOperadorWizard(agente.id, $event)
+                          "
+                        >
+                          <option value="4-2">4-2</option>
+                          <option value="5-2">5-2</option>
+                        </select>
+                      </div>
+                    }
+                  </div>
+                </div>
+              </div>
+            }
+
+            <!-- PASO 2: Calendario -->
+            @if (pasoActualCreacion === 2) {
+              <div
+                class="wizard-content wizard-content-paso3 wizard-turnos-studio"
+              >
+                <section class="wizard-turnos-studio__hero">
+                  <div class="wizard-turnos-studio__hero-copy">
+                    <p class="wizard-turnos-studio__eyebrow">
+                      Composer de turnos
+                    </p>
+                    <h4>Paso 2: Diseñar calendario base</h4>
+                    <p
+                      class="step-description wizard-turnos-studio__description"
+                    >
+                      Construye la base de turnos con una interfaz enfocada en
+                      claridad, velocidad y control visual del mes o del ciclo
+                      anual.
+                    </p>
+                  </div>
+                  <div class="wizard-turnos-studio__badges">
+                    <span class="wizard-turnos-studio__badge">
+                      Alcance:
+                      {{
+                        wizardScopeCreacion === "anual" ? "Anual" : "Mensual"
+                      }}
+                    </span>
+                    <span class="wizard-turnos-studio__badge"
+                      >Año: {{ selectedYear }}</span
+                    >
+                  </div>
+                </section>
+
+                <section class="wizard-turnos-studio__kpi-grid">
+                  <article class="wizard-turnos-studio__kpi-card">
+                    <span class="wizard-turnos-studio__kpi-label"
+                      >Operadores</span
+                    >
+                    <strong class="wizard-turnos-studio__kpi-value">{{
+                      getOperadoresPaso2Wizard().length
+                    }}</strong>
+                    <small class="wizard-turnos-studio__kpi-meta"
+                      >disponibles para generar</small
+                    >
+                  </article>
+                  <article class="wizard-turnos-studio__kpi-card">
+                    <span class="wizard-turnos-studio__kpi-label"
+                      >Meses objetivo</span
+                    >
+                    <strong class="wizard-turnos-studio__kpi-value">{{
+                      getMesesObjetivoWizard().length
+                    }}</strong>
+                    <small class="wizard-turnos-studio__kpi-meta"
+                      >según alcance configurado</small
+                    >
+                  </article>
+                  <article class="wizard-turnos-studio__kpi-card">
+                    <span class="wizard-turnos-studio__kpi-label">Estado</span>
+                    <strong class="wizard-turnos-studio__kpi-value">{{
+                      wizardScopeCreacion === "anual"
+                        ? "Pipeline anual"
+                        : "Mes táctico"
+                    }}</strong>
+                    <small class="wizard-turnos-studio__kpi-meta"
+                      >listo para previsualizar</small
+                    >
+                  </article>
+                </section>
+
+                @if (wizardScopeCreacion === "mensual") {
+                  <section class="wizard-turnos-studio__panel">
+                    <header class="wizard-turnos-studio__panel-head">
+                      <div>
+                        <h5>Selección de mes objetivo</h5>
+                        <p>
+                          Elija el mes para construir la base del calendario.
+                        </p>
+                      </div>
+                    </header>
+
+                    <div
+                      class="wizard-anual-selector wizard-anual-selector--studio"
+                    >
+                      <span class="wizard-mes-nav__sel">Mes objetivo</span>
+                      <div class="wizard-anual-meses">
+                        @for (m of months; track m) {
+                          <button
+                            type="button"
+                            class="wizard-anual-mes-btn"
+                            [class.wizard-anual-mes-btn--active]="
+                              wizardMesObjetivo === m
+                            "
+                            (click)="onWizardMesObjetivoChange(m)"
+                          >
+                            {{ getMonthName(m) | titlecase }}
+                          </button>
+                        }
+                      </div>
+                    </div>
+
+                    @if (wizardMesObjetivo) {
+                      <div
+                        class="wizard-calendario-clase-bloque wizard-month-expand wizard-turnos-studio__table-wrap"
+                      >
+                        <div class="wizard-calendario-clase-head">
+                          <span class="wizard-calendario-clase-title">
+                            Laboratorio mensual ·
+                            {{ getMonthName(wizardMesObjetivo) | titlecase }}
+                          </span>
+                          <span class="wizard-mes-nav__sel"
+                            >{{
+                              getDaysInMonth(wizardMesObjetivo).length
+                            }}
+                            días</span
+                          >
+                        </div>
+
+                        <div class="calendar-carousel-shell wizard-step2-shell">
+                          <div class="calendar-carousel-stage">
+                            <table class="excel-calendar wizard-step2-table">
+                              <thead>
+                                <tr>
+                                  <th class="sticky-operador-header">
+                                    Operador
+                                  </th>
+                                  @for (
+                                    day of getDaysInMonth(wizardMesObjetivo);
+                                    track trackByDay($index, day)
+                                  ) {
+                                    <th class="calendar-day-header">
+                                      <div class="calendar-day-header-content">
+                                        <div class="calendar-day-number">
+                                          {{ day }}
+                                        </div>
+                                        <div class="calendar-day-week">
+                                          {{
+                                            getWeekdayShortForMonth(
+                                              wizardMesObjetivo,
+                                              day
+                                            )
+                                          }}
+                                        </div>
+                                      </div>
+                                    </th>
+                                  }
+                                </tr>
+                              </thead>
+                              <tbody>
+                                @for (
+                                  agente of getOperadoresPaso2Wizard();
+                                  track trackByAgente($index, agente)
+                                ) {
+                                  <tr>
+                                    <td
+                                      class="agente-nombre-cell sticky-operador-cell"
+                                    >
+                                      <span class="agente-nombre-text"
+                                        >{{ agente.nombre }}
+                                        {{ agente.apellido || "" }}</span
+                                      >
+                                    </td>
+                                    @for (
+                                      day of getDaysInMonth(wizardMesObjetivo);
+                                      track trackByDay($index, day)
+                                    ) {
+                                      <td
+                                        class="calendar-day-cell wizard-step2-day-cell"
+                                      >
+                                        <div class="wizard-step2-cell-wrap">
+                                          <span
+                                            class="turno-celda wizard-step2-turno"
+                                            [class.sin-turno]="
+                                              !getWizardPaso2TurnoCodigo(
+                                                agente.id,
+                                                day
+                                              )
+                                            "
+                                            [ngStyle]="{
+                                              background:
+                                                getWizardPaso2TurnoCodigo(
+                                                  agente.id,
+                                                  day
+                                                )
+                                                  ? getWizardPaso2TurnoColor(
+                                                      agente.id,
+                                                      day
+                                                    )
+                                                  : '#cbd5e1',
+                                              color: getContrastText(
+                                                getWizardPaso2TurnoCodigo(
+                                                  agente.id,
+                                                  day
+                                                )
+                                                  ? getWizardPaso2TurnoColor(
+                                                      agente.id,
+                                                      day
+                                                    )
+                                                  : '#cbd5e1'
+                                              ),
+                                            }"
+                                          >
+                                            {{
+                                              getWizardPaso2TurnoCodigo(
+                                                agente.id,
+                                                day
+                                              ) || "—"
+                                            }}
+                                          </span>
+                                        </div>
+                                      </td>
+                                    }
+                                  </tr>
+                                }
+                              </tbody>
+                            </table>
+                          </div>
+                        </div>
+                      </div>
+                    }
+                  </section>
+                }
+
+                @if (wizardScopeCreacion === "anual") {
+                  <section class="wizard-turnos-studio__panel">
+                    <header class="wizard-turnos-studio__panel-head">
+                      <div>
+                        <h5>Orquestación anual</h5>
+                        <p>
+                          Defina la estrategia global para ejecutar de enero a
+                          diciembre.
+                        </p>
+                      </div>
+                    </header>
+
+                    <div
+                      class="wizard-anual-selector wizard-anual-selector--studio"
+                    >
+                      <span class="wizard-mes-nav__sel">Secuencia anual</span>
+                      <div class="wizard-anual-meses">
+                        @for (m of months; track m) {
+                          <button
+                            type="button"
+                            class="wizard-anual-mes-btn"
+                            [class.wizard-anual-mes-btn--active]="m === 1"
+                            [disabled]="true"
+                          >
+                            {{ getMonthName(m) | titlecase }}
+                          </button>
+                        }
+                      </div>
+                    </div>
+
+                    <div class="wizard-mes-resumen">
+                      <span class="wizard-mes-resumen__label"
+                        >Inicio de construcción:</span
+                      >
+                      <span class="wizard-mes-resumen__clase"
+                        >Enero → Diciembre</span
+                      >
+                    </div>
+
+                    <div class="wizard-turnos-mode-grid">
+                      <label
+                        class="wizard-turnos-mode-card"
+                        [class.wizard-turnos-mode-card--active]="
+                          wizardModoCreacionAnual === 'manual'
+                        "
+                      >
+                        <input
+                          type="radio"
+                          name="wizardModoCreacionAnual"
+                          value="manual"
+                          [(ngModel)]="wizardModoCreacionAnual"
+                          (ngModelChange)="
+                            onWizardModoCreacionAnualChange($event)
+                          "
+                        />
+                        <span class="wizard-turnos-mode-card__title"
+                          >Manual</span
+                        >
+                        <small
+                          >Control preciso por pasos para ajustar cada
+                          regla.</small
+                        >
+                      </label>
+
+                      <label
+                        class="wizard-turnos-mode-card"
+                        [class.wizard-turnos-mode-card--active]="
+                          wizardModoCreacionAnual === 'automatica'
+                        "
+                      >
+                        <input
+                          type="radio"
+                          name="wizardModoCreacionAnual"
+                          value="automatica"
+                          [(ngModel)]="wizardModoCreacionAnual"
+                          (ngModelChange)="
+                            onWizardModoCreacionAnualChange($event)
+                          "
+                        />
+                        <span class="wizard-turnos-mode-card__title"
+                          >Automática</span
+                        >
+                        <small
+                          >Pipeline inteligente de cobertura para acelerar la
+                          generación.</small
+                        >
+                      </label>
+                    </div>
+                  </section>
+                }
+              </div>
+            }
+
+            @if (pasoActualCreacion === 3) {
+              <div class="wizard-content">
+                <h4>Paso 3: Reglas automáticas y vista previa</h4>
+                <p class="step-description">
+                  Flujo: seleccione meses de aplicación, luego operadores
+                  aplicables y finalmente configure reglas por turno.
+                </p>
+
+                <div class="wizard-calendario-clase-bloque">
+                  <div class="wizard-calendario-clase-head">
+                    <span class="wizard-calendario-clase-title"
+                      >1. Meses de aplicación de reglas</span
+                    >
+                    @if (wizardScopeCreacion === "anual") {
+                      <div class="toolbar-actions">
+                        <button
+                          type="button"
+                          class="btn-compact btn-secondary"
+                          (click)="
+                            seleccionarTodosMesesAplicacionReglasWizard()
+                          "
+                        >
+                          Todos
+                        </button>
+                        <button
+                          type="button"
+                          class="btn-compact btn-secondary"
+                          (click)="limpiarMesesAplicacionReglasWizard()"
+                        >
+                          Limpiar
+                        </button>
+                      </div>
+                    }
+                  </div>
+                  @if (wizardScopeCreacion === "mensual") {
+                    <p class="step-description">
+                      En alcance mensual, las reglas se aplican en:
+                      <strong>{{
+                        getMesesAplicacionReglasLabel() | titlecase
+                      }}</strong>
+                    </p>
+                  }
+                  @if (wizardScopeCreacion === "anual") {
+                    <div class="wizard-anual-meses">
+                      @for (m of getMesesObjetivoWizard(); track m) {
+                        <button
+                          type="button"
+                          class="wizard-anual-mes-btn"
+                          [class.wizard-anual-mes-btn--active]="
+                            getMesesAplicacionReglasWizard().includes(m)
+                          "
+                          (click)="toggleMesAplicacionReglasWizard(m)"
+                        >
+                          {{ getMonthName(m) | titlecase }}
+                        </button>
+                      }
+                    </div>
+                    <p class="step-description">
+                      Reglas aplican en:
+                      <strong>{{
+                        getMesesAplicacionReglasLabel() | titlecase
+                      }}</strong>
+                    </p>
+                  }
+                </div>
+
+                <div class="wizard-calendario-clase-bloque">
+                  <div class="wizard-calendario-clase-head">
+                    <span class="wizard-calendario-clase-title"
+                      >2. Operadores aplicables</span
+                    >
+                    <div class="toolbar-actions">
+                      <button
+                        type="button"
+                        class="btn-compact btn-secondary"
+                        (click)="seleccionarTodosOperadoresReglaWizard()"
+                      >
+                        Todos
+                      </button>
+                      <button
+                        type="button"
+                        class="btn-compact btn-secondary"
+                        (click)="limpiarOperadoresReglaWizard()"
+                      >
+                        Limpiar
+                      </button>
+                    </div>
+                  </div>
+
+                  @if (!getOperadoresConAsignacionEnModulosWizard().length) {
+                    <p class="step-description">
+                      No hay operadores disponibles para reglas. Revise la
+                      selección de operadores del alcance.
+                    </p>
+                  }
+
+                  @if (getOperadoresConAsignacionEnModulosWizard().length) {
+                    <div class="operadores-grid">
+                      @for (
+                        agente of getOperadoresConAsignacionEnModulosWizard();
+                        track agente.id
+                      ) {
+                        <label class="checkbox-card">
+                          <input
+                            type="checkbox"
+                            [checked]="isOperadorReglaWizard(agente.id)"
+                            (change)="toggleOperadorReglaWizard(agente.id)"
+                          />
+                          <span class="checkbox-content">
+                            <span class="operador-nombre"
+                              >{{ agente.nombre }}
+                              {{ agente.apellido || "" }}</span
+                            >
+                          </span>
+                        </label>
+                      }
+                    </div>
+                  }
+                </div>
+
+                <div class="wizard-calendario-clase-bloque">
+                  <div class="wizard-calendario-clase-head">
+                    <span class="wizard-calendario-clase-title"
+                      >3. Configurar reglas</span
+                    >
+                  </div>
+
+                  <div class="wizard-turno-palette">
+                    @for (
+                      turno of getTurnosBaseParaReglaWizard();
+                      track turno.id
+                    ) {
+                      <button
+                        type="button"
+                        class="wizard-turno-chip"
+                        [class.wizard-turno-chip--selected]="
+                          isTurnoReglaSeleccionado(turno)
+                        "
+                        (click)="seleccionarTurnoReglaWizard(turno)"
+                      >
+                        <span
+                          class="wizard-turno-chip__color"
+                          [style.background]="getColorTurnoReglaWizard(turno)"
+                        ></span>
+                        <span class="wizard-turno-chip__code">{{
+                          getCodigoTurnoVisual(turno.codigo)
+                        }}</span>
+                        <span class="wizard-turno-chip__name">{{
+                          getTurnoHorarioLabelWizard(turno)
+                        }}</span>
+                      </button>
+                    }
+                  </div>
+
+                  <div class="wizard-assign-toolbar">
+                    <span class="wizard-assign-toolbar__label">Turno base</span>
+                    <select
+                      class="period-input wizard-assign-select"
+                      name="wizardReglaTurnoCodigo"
+                      [(ngModel)]="wizardReglaTurnoCodigo"
+                    >
+                      <option value="">— Turno —</option>
+                      @for (
+                        turno of getTurnosBaseParaReglaWizard();
+                        track turno.id
+                      ) {
+                        <option [value]="getCodigoTurnoVisual(turno.codigo)">
+                          {{ getTurnoConHorarioLabel(turno) }}
+                        </option>
+                      }
+                    </select>
+
+                    <span class="wizard-assign-toolbar__label"
+                      >Módulos destino</span
+                    >
+                    <div class="wizard-module-toggle-group">
+                      <button
+                        type="button"
+                        class="btn-compact wizard-module-toggle-btn"
+                        [class.wizard-module-toggle-btn--active]="
+                          wizardReglaModulosDestino.bitacora
+                        "
+                        [class.btn-primary]="wizardReglaModulosDestino.bitacora"
+                        [class.btn-secondary]="
+                          !wizardReglaModulosDestino.bitacora
+                        "
+                        (click)="toggleModuloDestinoReglaWizard('bitacora')"
+                      >
+                        <span class="wizard-module-toggle-btn__mark">{{
+                          wizardReglaModulosDestino.bitacora ? "✓" : ""
+                        }}</span>
+                        Bitácora
+                      </button>
+                      <button
+                        type="button"
+                        class="btn-compact wizard-module-toggle-btn"
+                        [class.wizard-module-toggle-btn--active]="
+                          wizardReglaModulosDestino.reclamos_en_linea
+                        "
+                        [class.btn-primary]="
+                          wizardReglaModulosDestino.reclamos_en_linea
+                        "
+                        [class.btn-secondary]="
+                          !wizardReglaModulosDestino.reclamos_en_linea
+                        "
+                        (click)="
+                          toggleModuloDestinoReglaWizard('reclamos_en_linea')
+                        "
+                      >
+                        <span class="wizard-module-toggle-btn__mark">{{
+                          wizardReglaModulosDestino.reclamos_en_linea ? "✓" : ""
+                        }}</span>
+                        Reclamos en Línea
+                      </button>
+                      <button
+                        type="button"
+                        class="btn-compact wizard-module-toggle-btn"
+                        [class.wizard-module-toggle-btn--active]="
+                          wizardReglaModulosDestino.servicios_en_linea
+                        "
+                        [class.btn-primary]="
+                          wizardReglaModulosDestino.servicios_en_linea
+                        "
+                        [class.btn-secondary]="
+                          !wizardReglaModulosDestino.servicios_en_linea
+                        "
+                        (click)="
+                          toggleModuloDestinoReglaWizard('servicios_en_linea')
+                        "
+                      >
+                        <span class="wizard-module-toggle-btn__mark">{{
+                          wizardReglaModulosDestino.servicios_en_linea
+                            ? "✓"
+                            : ""
+                        }}</span>
+                        Servicios en Línea
+                      </button>
+                    </div>
+
+                    <button
+                      type="button"
+                      class="btn-compact btn-primary"
+                      (click)="agregarReglaTurnoModuloWizard()"
+                    >
+                      + Agregar regla
+                    </button>
+                  </div>
+                </div>
+
+                <div class="wizard-calendario-clase-bloque">
+                  <div class="wizard-calendario-clase-head">
+                    <span class="wizard-calendario-clase-title"
+                      >Reglas configuradas</span
+                    >
+                  </div>
+                  @if (!wizardReglasTurnoModulo.length) {
+                    <p class="step-description">No hay reglas configuradas.</p>
+                  }
+                  @if (wizardReglasTurnoModulo.length) {
+                    <div class="wizard-rule-list">
+                      @for (regla of wizardReglasTurnoModulo; track $index) {
+                        <div class="wizard-rule-item">
+                          <span>
+                            <strong>{{
+                              getCodigoTurnoVisual(regla.turnoCodigo)
+                            }}</strong>
+                            →
+                            {{
+                              getDestinoReglaWizardLabel(regla.modulosDestino)
+                            }}
+                            · {{ regla.operadoresIds.length }} operador(es) ·
+                            Todos los días del período
+                            @if (regla.operadoresIds.length) {
+                              ·
+                              {{
+                                getOperadoresReglaWizardLabel(
+                                  regla.operadoresIds
+                                )
+                              }}
+                            }
+                          </span>
+                          <button
+                            type="button"
+                            class="btn-compact btn-danger"
+                            (click)="eliminarReglaTurnoModuloWizard($index)"
+                          >
+                            Quitar
+                          </button>
+                        </div>
+                      }
+                    </div>
+                  }
+                </div>
+
+                <div class="wizard-calendario-clase-bloque">
+                  <div class="wizard-calendario-clase-head">
+                    <span class="wizard-calendario-clase-title"
+                      >Generación automática anual por cobertura</span
+                    >
+                  </div>
+                  <p class="step-description">
+                    Objetivo diario:
+                    <strong>{{ wizardCoberturaObjetivoLaborables }}</strong>
+                    operadores (L-V) y
+                    <strong>{{ wizardCoberturaObjetivoFinSemana }}</strong>
+                    operadores (S-D). Respeta ciclo base 4-2/5-2 por operador y
+                    supervisores con alternancia semanal O/V.
+                  </p>
+                  @if (
+                    wizardScopeCreacion !== "anual" ||
+                    wizardModoCreacionAnual !== "automatica"
+                  ) {
+                    <p class="step-description">
+                      Para habilitar este botón: seleccione
+                      <strong>Alcance: Anual</strong> (Paso 1) y
+                      <strong>Modo: Automática</strong> (Paso 2).
+                    </p>
+                  }
+                  <div class="wizard-assign-toolbar">
+                    <span class="wizard-assign-toolbar__label"
+                      >Cobertura L-V</span
+                    >
+                    <input
+                      type="number"
+                      class="period-input"
+                      min="1"
+                      max="99"
+                      [(ngModel)]="wizardCoberturaObjetivoLaborables"
+                      (ngModelChange)="onWizardCoberturaObjetivoChange()"
+                      [disabled]="
+                        wizardScopeCreacion !== 'anual' ||
+                        wizardModoCreacionAnual !== 'automatica'
+                      "
+                    />
+                    <span class="wizard-assign-toolbar__label"
+                      >Cobertura S-D</span
+                    >
+                    <input
+                      type="number"
+                      class="period-input"
+                      min="1"
+                      max="99"
+                      [(ngModel)]="wizardCoberturaObjetivoFinSemana"
+                      (ngModelChange)="onWizardCoberturaObjetivoChange()"
+                      [disabled]="
+                        wizardScopeCreacion !== 'anual' ||
+                        wizardModoCreacionAnual !== 'automatica'
+                      "
+                    />
+                    <button
+                      type="button"
+                      class="btn btn-primary"
+                      (click)="generarTurnosAutomaticosAnualPorCobertura()"
+                      [disabled]="
+                        wizardScopeCreacion !== 'anual' ||
+                        wizardModoCreacionAnual !== 'automatica'
+                      "
+                    >
+                      Generar turnos automáticos anuales
+                    </button>
+                  </div>
+                </div>
+
+                <div class="wizard-calendario-clase-bloque">
+                  <div class="wizard-calendario-clase-head">
+                    <span class="wizard-calendario-clase-title"
+                      >Vista previa antes de aplicar</span
+                    >
+                  </div>
+                  <p class="step-description wizard-preview-moved-note">
+                    Al generar vista previa se abrirá abajo el calendario para
+                    revisión mensual (mes por mes).
+                  </p>
+
+                  @if (wizardPreviewResumen) {
+                    <div
+                      class="wizard-calendario-clase-bloque wizard-month-expand"
+                    >
+                      <div class="wizard-calendario-clase-head">
+                        <span class="wizard-calendario-clase-title">
+                          Calendario de vista previa:
+                          {{ getMonthName(wizardMesVista) | titlecase }}
+                        </span>
+                        <span class="wizard-mes-nav__sel"
+                          >{{
+                            getOperadoresPaso2Wizard().length
+                          }}
+                          operadores</span
+                        >
+                      </div>
+
+                      <div class="wizard-assign-toolbar">
+                        <button
+                          type="button"
+                          class="btn-compact btn-secondary"
+                          (click)="prevMesWizard()"
+                          [disabled]="
+                            wizardMesVista <= getPrimerMesObjetivoWizard()
+                          "
+                        >
+                          ← Mes anterior
+                        </button>
+                        <span class="wizard-assign-toolbar__label">Mes</span>
+                        <select
+                          class="period-input wizard-assign-select"
+                          name="wizardMesVistaPreview"
+                          [(ngModel)]="wizardMesVista"
+                          (ngModelChange)="onWizardMesVistaChange($event)"
+                        >
+                          @for (m of getMesesObjetivoWizard(); track m) {
+                            <option [ngValue]="m">
+                              {{ getMonthName(m) | titlecase }}
+                            </option>
+                          }
+                        </select>
+                        <button
+                          type="button"
+                          class="btn-compact btn-secondary"
+                          (click)="nextMesWizard()"
+                          [disabled]="
+                            wizardMesVista >= getUltimoMesObjetivoWizard()
+                          "
+                        >
+                          Mes siguiente →
+                        </button>
+                      </div>
+
+                      <div class="calendar-carousel-shell wizard-step3-shell">
+                        <div class="calendar-carousel-stage">
+                          <table class="excel-calendar wizard-step3-table">
+                            <thead>
+                              <tr>
+                                <th class="sticky-operador-header">Operador</th>
+                                @for (
+                                  day of getDaysInMonth(wizardMesVista);
+                                  track trackByDay($index, day)
+                                ) {
+                                  <th class="calendar-day-header">
+                                    <div class="calendar-day-header-content">
+                                      <div class="calendar-day-number">
+                                        {{ day }}
+                                      </div>
+                                      <div class="calendar-day-week">
+                                        {{
+                                          getWeekdayShortForMonth(
+                                            wizardMesVista,
+                                            day
+                                          )
+                                        }}
+                                      </div>
+                                    </div>
+                                  </th>
+                                }
+                              </tr>
+                            </thead>
+                            <tbody>
+                              @for (
+                                agente of getOperadoresPaso2Wizard();
+                                track agente.id
+                              ) {
+                                <tr>
+                                  <td
+                                    class="agente-nombre-cell sticky-operador-cell"
+                                  >
+                                    <span class="agente-nombre-text"
+                                      >{{ agente.nombre }}
+                                      {{ agente.apellido || "" }}</span
+                                    >
+                                  </td>
+                                  @for (
+                                    day of getDaysInMonth(wizardMesVista);
+                                    track trackByDay($index, day)
+                                  ) {
+                                    <td
+                                      class="calendar-day-cell wizard-step3-day-cell"
+                                    >
+                                      <div class="wizard-step3-cell-wrap">
+                                        <span
+                                          class="turno-celda wizard-step3-turno"
+                                          [class.sin-turno]="
+                                            !getWizardDiaCodigoOperadorFila(
+                                              agente.id,
+                                              day
+                                            )
+                                          "
+                                          [ngStyle]="{
+                                            background:
+                                              getWizardDiaCodigoOperadorFila(
+                                                agente.id,
+                                                day
+                                              )
+                                                ? getWizardDiaColorOperadorFila(
+                                                    agente.id,
+                                                    day
+                                                  )
+                                                : '#cbd5e1',
+                                            color: getContrastText(
+                                              getWizardDiaCodigoOperadorFila(
+                                                agente.id,
+                                                day
+                                              )
+                                                ? getWizardDiaColorOperadorFila(
+                                                    agente.id,
+                                                    day
+                                                  )
+                                                : '#cbd5e1'
+                                            ),
+                                          }"
+                                        >
+                                          {{
+                                            getWizardDiaCodigoOperadorFila(
+                                              agente.id,
+                                              day
+                                            ) || "—"
+                                          }}
+                                        </span>
+                                        <span class="wizard-step3-time">
+                                          {{
+                                            getWizardDiaFranjaOperadorFila(
+                                              agente.id,
+                                              day
+                                            ) || "—"
+                                          }}
+                                        </span>
+                                      </div>
+                                    </td>
+                                  }
+                                </tr>
+                              }
+                            </tbody>
+                            <tfoot>
+                              <tr class="totales-row">
+                                <td class="totales-label sticky-operador-cell">
+                                  Operadores / día
+                                </td>
+                                @for (
+                                  day of getDaysInMonth(wizardMesVista);
+                                  track trackByDay($index, day)
+                                ) {
+                                  <td
+                                    class="totales-cell"
+                                    [class.totales-td-cero]="
+                                      getWizardPaso3OperadoresPorDia(day) === 0
+                                    "
+                                    [class.totales-td-bajo]="
+                                      getWizardPaso3OperadoresPorDia(day) > 0 &&
+                                      getWizardPaso3OperadoresPorDia(day) < 3
+                                    "
+                                    [class.totales-td-ok]="
+                                      getWizardPaso3OperadoresPorDia(day) >= 3
+                                    "
+                                  >
+                                    <span class="totales-count">{{
+                                      getWizardPaso3OperadoresPorDia(day) || "—"
+                                    }}</span>
+                                  </td>
+                                }
+                              </tr>
+                            </tfoot>
+                          </table>
+                        </div>
+                      </div>
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+
+            <!-- Footer con navegación -->
+            <div class="wizard-footer">
+              <button
+                type="button"
+                class="btn btn-secondary"
+                (click)="retrocederPaso()"
+                [disabled]="pasoActualCreacion === 1"
+              >
+                ← Anterior
+              </button>
+
+              @if (pasoActualCreacion < 3) {
+                <button
+                  type="button"
+                  class="btn btn-primary"
+                  (click)="avanzarPaso()"
+                  [disabled]="!puedeAvanzarPaso()"
+                >
+                  Siguiente →
+                </button>
+              }
+
+              <button
+                type="button"
+                class="btn btn-secondary"
+                (click)="cerrarModalCrearCalendario()"
+              >
+                Cancelar
+              </button>
+            </div>
+          </div>
+
+          <aside class="wizard-side">
+            <div class="wizard-side-card">
+              <h5>Revisión en vivo</h5>
+              <p class="wizard-side-help">
+                Aquí puedes revisar, aprobar y crear sin volver a pasos previos.
+              </p>
+
+              <div class="wizard-side-actions">
+                <button
+                  type="button"
+                  class="btn btn-primary"
+                  (click)="generarVistaPreviaConstruccionWizard()"
+                  [disabled]="wizardPreviewGenerando"
+                >
+                  {{
+                    wizardPreviewGenerando
+                      ? "Generando..."
+                      : "Generar vista previa"
+                  }}
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-secondary"
+                  (click)="aprobarVistaPreviaWizard()"
+                  [disabled]="
+                    !wizardPreviewResumen ||
+                    wizardPreviewDesactualizada ||
+                    wizardPreviewAprobada
+                  "
+                >
+                  {{
+                    wizardPreviewAprobada ? "Vista aprobada" : "Aprobar vista"
+                  }}
+                </button>
+              </div>
+
+              <button
+                type="button"
+                class="btn btn-success wizard-side-create"
+                (click)="confirmarCrearCalendario()"
+                [disabled]="
+                  creandoCalendario ||
+                  wizardPreviewGenerando ||
+                  !wizardPreviewResumen ||
+                  wizardPreviewDesactualizada ||
+                  !wizardPreviewAprobada
+                "
+              >
+                ✓ Crear Calendario
+              </button>
+
+              @if (wizardPreviewDesactualizada) {
+                <p class="wizard-side-alert">
+                  ⚠ Vista previa desactualizada. Vuelve a generarla.
+                </p>
+              }
+              @if (wizardPreviewAprobada && !wizardPreviewDesactualizada) {
+                <p class="wizard-side-ok">✓ Lista para aplicar</p>
+              }
+            </div>
+
+            <div class="wizard-side-card">
+              <h5>Contexto actual</h5>
+              <div class="resumen-creacion wizard-side-summary">
+                <div class="resumen-item">
+                  <span class="resumen-label">Paso activo:</span>
+                  <span class="resumen-value">{{ pasoActualCreacion }}/3</span>
+                </div>
+                <div class="resumen-item">
+                  <span class="resumen-label">Alcance:</span>
+                  <span class="resumen-value">{{ getWizardScopeLabel() }}</span>
+                </div>
+                <div class="resumen-item">
+                  <span class="resumen-label">Meses objetivo:</span>
+                  <span class="resumen-value">{{
+                    getMesesObjetivoWizard().length
+                  }}</span>
+                </div>
+                <div class="resumen-item">
+                  <span class="resumen-label">Reglas activas:</span>
+                  <span class="resumen-value">{{
+                    wizardReglasTurnoModulo.length
+                  }}</span>
+                </div>
+              </div>
+            </div>
+
+            @if (wizardPreviewResumen) {
+              <div class="wizard-side-card">
+                <h5>Resultado de vista previa</h5>
+                <div class="resumen-creacion wizard-side-summary">
+                  <div class="resumen-item">
+                    <span class="resumen-label">Turnos planificados:</span>
+                    <span class="resumen-value">{{
+                      wizardPreviewResumen.turnosBasePlanificados
+                    }}</span>
+                  </div>
+                  <div class="resumen-item">
+                    <span class="resumen-label">Autocompletados:</span>
+                    <span class="resumen-value">{{
+                      wizardPreviewResumen.turnosAutocompletados
+                    }}</span>
+                  </div>
+                  <div class="resumen-item">
+                    <span class="resumen-label">Cobertura objetivo:</span>
+                    <span class="resumen-value">
+                      {{ wizardPreviewResumen.diasConCoberturaObjetivo }}/{{
+                        wizardPreviewResumen.totalDias
+                      }}
+                    </span>
+                  </div>
+                  <div class="resumen-item">
+                    <span class="resumen-label">Mínimo por módulo:</span>
+                    <span class="resumen-value">{{
+                      wizardPreviewResumen.minimoOperadoresPorModulo
+                    }}</span>
+                  </div>
+                </div>
+
+                @if (wizardPreviewResumen.advertencias.length) {
+                  <div class="wizard-rule-list wizard-rule-list--compact">
+                    @for (
+                      advertencia of wizardPreviewResumen.advertencias;
+                      track $index
+                    ) {
+                      <div class="wizard-rule-item">
+                        <span>⚠ {{ advertencia }}</span>
+                      </div>
+                    }
+                  </div>
+                }
+              </div>
+            }
+          </aside>
+        </div>
+      </div>
+    </div>
+  }
+</div>

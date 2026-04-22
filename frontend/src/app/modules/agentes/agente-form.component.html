@@ -1,0 +1,19 @@
+<form (ngSubmit)="onSubmit()">
+  <label
+    >Nombre:
+    <input id="agente-form-nombre" [(ngModel)]="agente.nombre" name="nombre" required />
+  </label>
+  <label
+    >Apellido:
+    <input id="agente-form-apellido" [(ngModel)]="agente.apellido" name="apellido" required />
+  </label>
+  <label
+    >Identificador (legajo):
+    <input id="agente-form-legajo" [(ngModel)]="agente.legajo" name="legajo" required />
+  </label>
+  <label
+    >Activo:
+    <input id="agente-form-activo" type="checkbox" [(ngModel)]="agente.activo" name="activo" />
+  </label>
+  <button type="submit">Guardar</button>
+</form>

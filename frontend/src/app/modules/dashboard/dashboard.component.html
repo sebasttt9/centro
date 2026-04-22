@@ -1,0 +1,488 @@
+<section class="db-shell">
+  <header class="db-hero">
+    <div>
+      <p class="db-hero__eyebrow">Analítica operativa</p>
+      <h1>Dashboard ejecutivo</h1>
+      <p class="db-hero__subtitle">
+        Monitoreo mensual y anual de cobertura, horas, costos y cambios de
+        turno.
+      </p>
+    </div>
+    <div class="db-hero__actions">
+      <button
+        type="button"
+        class="btn btn-secondary"
+        [disabled]="actualizandoDatos"
+        (click)="actualizarDatos()"
+      >
+        {{ actualizandoDatos ? "Actualizando..." : "Recalcular horas" }}
+      </button>
+      <button
+        type="button"
+        class="btn btn-primary"
+        [disabled]="actualizandoDatos"
+        (click)="recalcularAcumuladoDashboard()"
+      >
+        Recalcular acumulado anual
+      </button>
+    </div>
+  </header>
+
+  <section class="db-toolbar">
+    <label>
+      Año
+      <input
+        id="dashboard-year"
+        name="dashboardYear"
+        type="number"
+        min="2020"
+        max="2100"
+        [ngModel]="selectedYear"
+        (ngModelChange)="selectedYear = $event; cambiarAnio()"
+      />
+    </label>
+
+    <label>
+      Mes
+      <select
+        id="dashboard-month"
+        name="dashboardMonth"
+        [ngModel]="selectedMonth"
+        (ngModelChange)="selectedMonth = $event; cambiarMes()"
+      >
+        @for (m of months; track m) {
+          <option [ngValue]="m">{{ getNombreMes(m) }}</option>
+        }
+      </select>
+    </label>
+
+    <label>
+      Calendario
+      <select
+        id="dashboard-modulo"
+        name="dashboardModulo"
+        [ngModel]="filtroCalendarioDashboard"
+        (ngModelChange)="
+          filtroCalendarioDashboard = $event; cambiarFiltroCalendario()
+        "
+      >
+        <option value="">Todos</option>
+        @for (modulo of calendarModules; track modulo.key) {
+          <option [ngValue]="modulo.key">{{ modulo.label }}</option>
+        }
+      </select>
+    </label>
+
+    <label>
+      Rango comparativo
+      <select
+        id="dashboard-rango"
+        name="dashboardRango"
+        [ngModel]="comparativoRango"
+        (ngModelChange)="comparativoRango = $event; cambiarRangoComparativo()"
+      >
+        <option [ngValue]="6">Últimos 6 meses</option>
+        <option [ngValue]="12">Últimos 12 meses</option>
+      </select>
+    </label>
+  </section>
+
+  @if (mensajeActualizacion) {
+    <div class="db-alert db-alert--success">{{ mensajeActualizacion }}</div>
+  }
+
+  @if (errorDashboard) {
+    <div class="db-alert db-alert--error">{{ errorDashboard }}</div>
+  }
+
+  @if (cargandoDashboard) {
+    <div class="db-state">Cargando dashboard...</div>
+  } @else {
+    <section class="db-kpis">
+      <article class="db-kpi">
+        <span class="db-kpi__label">Horas extras del mes</span>
+        <strong class="db-kpi__value">{{ getResumenHorasDisplay() }}</strong>
+      </article>
+
+      <article class="db-kpi">
+        <span class="db-kpi__label">Costo mensual</span>
+        <strong class="db-kpi__value">{{
+          getCostoMensual() | currency: "USD"
+        }}</strong>
+      </article>
+
+      <article class="db-kpi">
+        <span class="db-kpi__label">Horas supervisores</span>
+        <strong class="db-kpi__value">{{
+          resumenMensual?.total_horas_supervisores_hms || "00:00:00"
+        }}</strong>
+      </article>
+
+      <article class="db-kpi">
+        <span class="db-kpi__label">Cambios operadores</span>
+        <strong class="db-kpi__value">{{ getTotalCambiosMes() }}</strong>
+      </article>
+
+      <article class="db-kpi">
+        <span class="db-kpi__label">Cambios empresa</span>
+        <strong class="db-kpi__value">{{ getTotalCambiosEmpresaMes() }}</strong>
+      </article>
+
+      <article class="db-kpi">
+        <span class="db-kpi__label">Última actualización</span>
+        <strong class="db-kpi__value">{{ ultimaActualizacion || "—" }}</strong>
+        <small class="db-kpi__meta">
+          {{
+            filtroCalendarioDashboard
+              ? "Filtro: " + getModuloNombre(filtroCalendarioDashboard)
+              : "Sin filtro de calendario"
+          }}
+        </small>
+      </article>
+    </section>
+
+    <section class="db-grid">
+      <article class="db-card db-card--wide">
+        <div class="db-card__head">
+          <h2>Comparativo mensual</h2>
+          <button
+            class="btn btn-ghost"
+            type="button"
+            (click)="mostrarComparativoMensual = !mostrarComparativoMensual"
+          >
+            {{ mostrarComparativoMensual ? "Ocultar" : "Mostrar" }}
+          </button>
+        </div>
+
+        @if (mostrarComparativoMensual) {
+          @if (comparativoVisible?.length) {
+            <div class="comparativo-chart">
+              <svg
+                [attr.viewBox]="
+                  '0 0 ' + comparativoChartWidth + ' ' + comparativoChartHeight
+                "
+                preserveAspectRatio="none"
+              >
+                @for (tick of getComparativoTickData(); track tick) {
+                  <g>
+                    <line
+                      class="comparativo-grid"
+                      [attr.x1]="comparativoPaddingLeft"
+                      [attr.x2]="
+                        comparativoChartWidth - comparativoPaddingRight
+                      "
+                      [attr.y1]="tick.y"
+                      [attr.y2]="tick.y"
+                    ></line>
+                    <text
+                      class="comparativo-y-label"
+                      [attr.x]="8"
+                      [attr.y]="tick.y + 4"
+                    >
+                      {{ formatHours(tick.value) }}
+                    </text>
+                  </g>
+                }
+
+                <polygon
+                  class="comparativo-area"
+                  [attr.points]="getComparativoAreaPoints()"
+                ></polygon>
+                <polyline
+                  class="comparativo-line"
+                  [attr.points]="getComparativoLinePoints()"
+                ></polyline>
+
+                @for (item of comparativoVisible; track item; let i = $index) {
+                  <g>
+                    <circle
+                      class="comparativo-point"
+                      [attr.cx]="getComparativoX(i)"
+                      [attr.cy]="getComparativoY(getComparativoValue(item))"
+                      r="4"
+                    >
+                      <title>
+                        {{ item.anio }} - {{ getNombreMes(item.mes) }}:
+                        {{ getComparativoHorasDisplay(item) }}
+                      </title>
+                    </circle>
+                    <text
+                      class="comparativo-x-label"
+                      [attr.x]="getComparativoX(i)"
+                      [attr.y]="comparativoChartHeight - 16"
+                    >
+                      {{ getComparativoMesCorto(item) }}
+                    </text>
+                  </g>
+                }
+              </svg>
+            </div>
+
+            <div class="comparativo-lista">
+              @for (item of comparativoVisible; track item; let i = $index) {
+                <div class="comparativo-item">
+                  <div class="comparativo-label">
+                    {{ item.anio }} - {{ getNombreMes(item.mes) }}
+                  </div>
+                  <div class="comparativo-value">
+                    {{ getComparativoHorasDisplay(item) }}
+                  </div>
+                  <div
+                    class="comparativo-variacion"
+                    [class.positive]="getComparativoVariacionReal(i) > 0"
+                    [class.negative]="getComparativoVariacionReal(i) < 0"
+                  >
+                    {{ getComparativoVariacionRealTexto(i) }}
+                  </div>
+                </div>
+              }
+            </div>
+          } @else {
+            <div class="db-state db-state--empty">
+              Sin datos para comparativo mensual.
+            </div>
+          }
+        }
+      </article>
+
+      <article class="db-card">
+        <div class="db-card__head">
+          <h2>Comparativo diario</h2>
+          <label>
+            Mes
+            <select
+              id="comp-diario-mes"
+              name="compDiarioMes"
+              [ngModel]="comparativoDiarioMes"
+              (ngModelChange)="
+                comparativoDiarioMes = $event; cambiarComparativoDiarioMes()
+              "
+            >
+              @for (m of months; track m) {
+                <option [ngValue]="m">{{ getNombreMes(m) }}</option>
+              }
+            </select>
+          </label>
+        </div>
+
+        @if (comparativoDiario?.length) {
+          <div class="db-meta">
+            Mostrando {{ getComparativoDiarioVisible().length }} días con horas
+          </div>
+
+          <div class="chart-list chart-list--compact">
+            @for (item of getComparativoDiarioVisible(); track item) {
+              <div class="chart-row">
+                <div class="chart-label">Día {{ item.dia }}</div>
+                <div class="bar-track">
+                  <div
+                    class="bar-fill"
+                    [style.width.%]="getComparativoDiarioPercent(item)"
+                  ></div>
+                </div>
+                <div class="chart-value">
+                  {{ getComparativoDiarioHorasDisplay(item) }}
+                </div>
+              </div>
+            }
+          </div>
+        } @else {
+          <div class="db-state db-state--empty">
+            Sin datos para comparativo diario.
+          </div>
+        }
+      </article>
+
+      <article class="db-card">
+        <div class="db-card__head">
+          <h2>Ranking operativo</h2>
+          <div class="ranking-tabs">
+            <button
+              class="ranking-tab"
+              [class.active]="tabRanking === 'agentes'"
+              (click)="tabRanking = 'agentes'"
+            >
+              Agentes
+            </button>
+            <button
+              class="ranking-tab"
+              [class.active]="tabRanking === 'modulos'"
+              (click)="tabRanking = 'modulos'"
+            >
+              Módulos
+            </button>
+          </div>
+        </div>
+
+        @if (tabRanking === "agentes") {
+          @if (rankingNocturnas?.length) {
+            <div class="chart-list">
+              @for (agente of rankingNocturnas; track agente) {
+                <div class="chart-row">
+                  <div class="chart-label">{{ getNombreOperador(agente) }}</div>
+                  <div class="bar-track">
+                    <div
+                      class="bar-fill"
+                      [style.width.%]="getRankingNocturnasPercent(agente)"
+                    ></div>
+                  </div>
+                  <div class="chart-value">
+                    {{ getRankingHorasDisplay(agente) }}
+                  </div>
+                </div>
+              }
+            </div>
+          } @else {
+            <div class="db-state db-state--empty">Sin ranking de agentes.</div>
+          }
+        }
+
+        @if (tabRanking === "modulos") {
+          @if (rankingModulos?.length) {
+            <div class="chart-list">
+              @for (modulo of rankingModulos; track modulo.modulo) {
+                <div class="chart-row">
+                  <div class="chart-label">
+                    {{ getModuloNombre(modulo.modulo) }}
+                  </div>
+                  <div class="bar-track">
+                    <div
+                      class="bar-fill"
+                      [style.width.%]="getRankingModulosPercent(modulo)"
+                    ></div>
+                  </div>
+                  <div class="chart-value">
+                    {{ modulo.operadores_asignados || 0 }} operadores
+                  </div>
+                </div>
+              }
+            </div>
+          } @else {
+            <div class="db-state db-state--empty">Sin ranking de módulos.</div>
+          }
+        }
+      </article>
+
+      @if (!filtroCalendarioDashboard) {
+        <article class="db-card db-card--wide">
+          <div class="db-card__head">
+            <h2>Acumulado anual automático</h2>
+          </div>
+
+          @if (acumuladoAnual?.length) {
+            <div class="acumulado-list">
+              @for (item of acumuladoAnual; track item) {
+                <div class="acumulado-card">
+                  <div class="acumulado-head">
+                    <div class="chart-label">
+                      {{ getNombreOperador(item) }} ({{ item.anio }})
+                    </div>
+                    <span
+                      class="acumulado-estado"
+                      [class.cumple]="getAcumuladoEstado(item) === 'cumple'"
+                      [class.riesgo]="getAcumuladoEstado(item) === 'riesgo'"
+                      [class.exceso]="getAcumuladoEstado(item) === 'exceso'"
+                    >
+                      {{ getAcumuladoEstadoTexto(item) }}
+                    </span>
+                  </div>
+                  <div class="acumulado-track">
+                    <div
+                      class="acumulado-fill"
+                      [style.width.%]="getAcumuladoCumplimientoVisual(item)"
+                      [class.riesgo]="getAcumuladoEstado(item) === 'riesgo'"
+                      [class.exceso]="getAcumuladoEstado(item) === 'exceso'"
+                    ></div>
+                    <div class="acumulado-meta-marker"></div>
+                  </div>
+                  <div class="acumulado-metricas">
+                    <div>
+                      <span>Acumulado:</span
+                      ><strong>{{ getAcumuladoHorasDisplay(item) }}</strong>
+                    </div>
+                    <div>
+                      <span>Meta YTD:</span
+                      ><strong>{{ getMetaYtdDisplay(item) }}</strong>
+                    </div>
+                    <div>
+                      <span>Proyección anual:</span
+                      ><strong>{{ getProyeccionAnualDisplay(item) }}</strong>
+                    </div>
+                    <div>
+                      <span>Límite YTD:</span
+                      ><strong>{{ getLimiteYtdDisplay(item) }}</strong>
+                    </div>
+                  </div>
+                </div>
+              }
+            </div>
+          } @else {
+            <div class="db-state db-state--empty">
+              Sin datos de acumulado anual.
+            </div>
+          }
+        </article>
+      }
+
+      <article class="db-card">
+        <div class="db-card__head">
+          <h2>Operadores con más cambios</h2>
+          <small>{{ getTopOperadorCambiosNombre() }}</small>
+        </div>
+
+        @if (operadoresMasCambios?.length) {
+          <div class="chart-list">
+            @for (item of operadoresMasCambios; track item) {
+              <div class="chart-row">
+                <div class="chart-label">{{ getNombreOperador(item) }}</div>
+                <div class="bar-track">
+                  <div
+                    class="bar-fill"
+                    [style.width.%]="getCambiosPercent(item)"
+                  ></div>
+                </div>
+                <div class="chart-value">
+                  {{ getCambiosOperador(item) }} cambios
+                </div>
+              </div>
+            }
+          </div>
+        } @else {
+          <div class="db-state db-state--empty">
+            Sin datos de cambios por operador.
+          </div>
+        }
+      </article>
+
+      <article class="db-card">
+        <div class="db-card__head">
+          <h2>Operadores más cambiados por empresa</h2>
+          <small>{{ getTopOperadorCambiosEmpresaNombre() }}</small>
+        </div>
+
+        @if (operadoresMasCambiosEmpresa?.length) {
+          <div class="chart-list">
+            @for (item of operadoresMasCambiosEmpresa; track item) {
+              <div class="chart-row">
+                <div class="chart-label">{{ getNombreOperador(item) }}</div>
+                <div class="bar-track">
+                  <div
+                    class="bar-fill"
+                    [style.width.%]="getCambiosPercentEmpresa(item)"
+                  ></div>
+                </div>
+                <div class="chart-value">
+                  {{ getCambiosOperador(item) }} cambios
+                </div>
+              </div>
+            }
+          </div>
+        } @else {
+          <div class="db-state db-state--empty">
+            Sin datos de cambios por empresa.
+          </div>
+        }
+      </article>
+    </section>
+  }
+</section>

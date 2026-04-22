@@ -1,0 +1,154 @@
+<div class="agentes">
+  <h2>Operadores</h2>
+
+  @if (!creando) {
+    <div class="acciones-superiores">
+      <button class="btn btn-primary" (click)="mostrarFormulario()">
+        Crear Operador
+      </button>
+    </div>
+  }
+
+  @if (creando) {
+    <div class="modal-overlay" (click)="cancelar()">
+      <div class="modal-panel" (click)="$event.stopPropagation()">
+        <h3>Crear operador</h3>
+        <form (ngSubmit)="crearAgente()" class="agente-form">
+          <label>
+            Nombre:
+            <input id="nuevo-agente-nombre" [(ngModel)]="nuevoAgente.nombre" name="nombre" required />
+          </label>
+          <label>
+            Apellido:
+              <input
+                id="nuevo-agente-apellido"
+                [(ngModel)]="nuevoAgente.apellido"
+                name="apellido"
+                required
+            />
+          </label>
+          <label>
+            Identificador:
+              <input
+                id="nuevo-agente-identificador"
+                [(ngModel)]="nuevoAgente.identificador"
+                name="identificador"
+                required
+            />
+            <button
+              type="button"
+              class="btn btn-secondary"
+              (click)="generarIdentificador()"
+            >
+              Generar
+            </button>
+          </label>
+          <label>
+            Activo:
+              <input
+                id="nuevo-agente-activo"
+                type="checkbox"
+                [(ngModel)]="nuevoAgente.activo"
+                name="activo"
+            />
+          </label>
+          <label>
+            Supervisor:
+            <input
+              id="nuevo-agente-supervisor"
+              type="checkbox"
+              [(ngModel)]="nuevoAgente.supervisor"
+              name="supervisor"
+            />
+          </label>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Guardar</button>
+            <button
+              type="button"
+              class="btn btn-secondary"
+              (click)="cancelar()"
+            >
+              Cancelar
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  <h2>Operadores existentes</h2>
+
+  @if (!operadoresDisponibles.length) {
+    <div class="estado-vacio">No hay operadores registrados.</div>
+  }
+
+  <ul>
+    @for (agente of operadoresDisponibles; track agente) {
+      <li
+        class="operador-item"
+        draggable="true"
+        (dragstart)="iniciarArrastreOperador(agente.id)"
+        (dragend)="operadorArrastradoId = null"
+        (dragover)="permitirSoltarOperador($event)"
+        (drop)="soltarOperadorDisponible(agente.id)"
+      >
+        <span class="operador-nombre">
+          {{ agente.nombre }} {{ agente.apellido ? agente.apellido : "" }}
+        </span>
+        @if (!agente.activo) {
+          <span class="operador-estado operador-estado--inactivo">✕ Inactivo</span>
+        }
+        @if (agente.activo) {
+          <span class="operador-estado operador-estado--activo">Activo</span>
+        }
+        <label class="supervisor-toggle">
+          <input
+            [id]="'agente-supervisor-' + agente.id"
+            [name]="'agenteSupervisor_' + agente.id"
+            type="checkbox"
+            [checked]="agente.calendarios_habilitados?.includes('supervisores')"
+            (change)="toggleSupervisor(agente, $any($event.target).checked)"
+          />
+          Supervisor
+        </label>
+        <span style="flex: 1"></span>
+        <div class="operador-actions">
+          <button class="btn btn-secondary" (click)="toggleActivo(agente)">
+            {{ agente.activo ? "Inactivar" : "Activar" }}
+          </button>
+          <button
+            class="btn btn-danger"
+            (click)="solicitarEliminarAgente(agente.id)"
+          >
+            Eliminar
+          </button>
+        </div>
+      </li>
+    }
+  </ul>
+
+  @if (confirmandoEliminacion) {
+    <div class="modal-overlay" (click)="cancelarEliminarAgente()">
+      <div class="modal-panel" (click)="$event.stopPropagation()">
+        <h3>Confirmar eliminación</h3>
+        <p>¿Seguro que desea eliminar este operador?</p>
+        <div class="form-actions">
+          <button
+            type="button"
+            class="btn btn-danger"
+            (click)="confirmarEliminarAgente()"
+          >
+            Eliminar
+          </button>
+          <button
+            type="button"
+            class="btn btn-secondary"
+            (click)="cancelarEliminarAgente()"
+          >
+            Cancelar
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

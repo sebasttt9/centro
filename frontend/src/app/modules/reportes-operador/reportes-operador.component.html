@@ -1,0 +1,281 @@
+<div class="reportes-operador">
+  <h1>Reportes por operador</h1>
+
+  <div class="reportes-toolbar">
+    <label>
+      Año:
+      <input
+        type="number"
+        [(ngModel)]="anio"
+        (ngModelChange)="onPeriodoChange()"
+        min="2020"
+        max="2100"
+      />
+    </label>
+    <label>
+      Mes:
+      <select [(ngModel)]="mes" (ngModelChange)="onPeriodoChange()">
+        @for (m of months; track m) {
+          <option [ngValue]="m">{{ getNombreMes(m) }}</option>
+        }
+      </select>
+    </label>
+  </div>
+
+  <div class="reportes-layout">
+    <aside class="reportes-sidebar">
+      <h2>Operadores</h2>
+      <div class="operadores-list">
+        @for (agente of agentes; track agente.id) {
+          <button
+            type="button"
+            class="operador-item"
+            [class.operador-item--active]="agenteSeleccionado?.id === agente.id"
+            (click)="seleccionarOperador(agente)"
+          >
+            <span>{{ agente.nombre }} {{ agente.apellido || "" }}</span>
+            <span class="operador-cambios-badge"
+              >Cambios: {{ getTotalCambiosOperador(agente.id) }}</span
+            >
+          </button>
+        }
+      </div>
+    </aside>
+
+    <section class="reportes-content">
+      @if (!agenteSeleccionado) {
+        <div class="empty-state">
+          Seleccione un operador para ver su reporte mensual y anual.
+        </div>
+      } @else {
+        <div class="report-card">
+          <div class="report-card__header">
+            <h2>
+              {{ agenteSeleccionado.nombre }}
+              {{ agenteSeleccionado.apellido || "" }}
+            </h2>
+            <div class="report-actions">
+              <button
+                type="button"
+                class="btn btn-secondary"
+                (click)="exportarExcel()"
+              >
+                Exportar Excel
+              </button>
+              <button
+                type="button"
+                class="btn btn-secondary"
+                (click)="exportarPdf()"
+              >
+                Exportar PDF
+              </button>
+              <button
+                type="button"
+                class="btn btn-secondary"
+                (click)="limpiarSeleccionOperador()"
+              >
+                Limpiar
+              </button>
+            </div>
+          </div>
+
+          <div class="summary-kpis">
+            <div class="kpi">
+              <span class="kpi__label">Turnos en {{ getNombreMes(mes) }}</span>
+              <strong class="kpi__value">{{
+                getHorasMesActual().length
+              }}</strong>
+            </div>
+            <div class="kpi">
+              <span class="kpi__label">Turnos en {{ anio }}</span>
+              <strong class="kpi__value">{{ getTotalAnualTurnos() }}</strong>
+            </div>
+          </div>
+
+          <div class="report-grid">
+            <article class="report-block">
+              <h3>Detalle mensual</h3>
+              @if (cargando) {
+                <div class="empty-state">Cargando reporte...</div>
+              } @else if (!getHorasMesActual().length) {
+                <div class="empty-state">Sin turnos para este mes.</div>
+              } @else {
+                <table class="report-table">
+                  <thead>
+                    <tr>
+                      <th>Día</th>
+                      <th>Módulo</th>
+                      <th>Turno (normal + módulo)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (row of getHorasMesActual(); track row.id) {
+                      <tr>
+                        <td>{{ row.dia }}</td>
+                        <td>{{ getModuloLabel(row.modulo_calendario) }}</td>
+                        <td>
+                          <span
+                            class="turno-chip"
+                            [style.background]="getTurnoColor(row.turno_id)"
+                            [style.color]="
+                              getTextColor(getTurnoColor(row.turno_id))
+                            "
+                          >
+                            {{ getTurnoDetalleMensual(row) }}
+                          </span>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              }
+            </article>
+
+            <article class="report-block">
+              <h3>Resumen anual</h3>
+              <table class="report-table report-table--compact">
+                <thead>
+                  <tr>
+                    <th>Mes</th>
+                    <th>Turnos</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (item of getResumenAnual(); track item.mes) {
+                    <tr>
+                      <td>{{ getNombreMes(item.mes) }}</td>
+                      <td>{{ item.turnos }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </article>
+
+            <article class="report-block">
+              <h3>Total anual por módulo</h3>
+              <table class="report-table report-table--compact">
+                <thead>
+                  <tr>
+                    <th>Módulo</th>
+                    <th>Turnos</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (item of getResumenAnualPorModulo(); track item.modulo) {
+                    <tr>
+                      <td>{{ item.label }}</td>
+                      <td>{{ item.total }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </article>
+          </div>
+
+          <div class="report-grid">
+            <article class="report-block">
+              <h3>Ranking mensual de turnos</h3>
+              @if (!getRankingMensual().length) {
+                <div class="empty-state">Sin datos para ranking mensual.</div>
+              } @else {
+                <table class="report-table report-table--compact">
+                  <thead>
+                    <tr>
+                      <th>#</th>
+                      <th>Turno</th>
+                      <th>Total</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (
+                      item of getRankingMensual();
+                      track item.codigo;
+                      let i = $index
+                    ) {
+                      <tr>
+                        <td>{{ i + 1 }}</td>
+                        <td>{{ item.codigo }}</td>
+                        <td>{{ item.total }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              }
+            </article>
+
+            <article class="report-block">
+              <h3>Ranking anual de turnos</h3>
+              @if (!getRankingAnual().length) {
+                <div class="empty-state">Sin datos para ranking anual.</div>
+              } @else {
+                <table class="report-table report-table--compact">
+                  <thead>
+                    <tr>
+                      <th>#</th>
+                      <th>Turno</th>
+                      <th>Total</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (
+                      item of getRankingAnual();
+                      track item.codigo;
+                      let i = $index
+                    ) {
+                      <tr>
+                        <td>{{ i + 1 }}</td>
+                        <td>{{ item.codigo }}</td>
+                        <td>{{ item.total }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              }
+            </article>
+
+            <article class="report-block">
+              <h3>Días incompletos (fecha, hora y salida real)</h3>
+              @if (!getDiasIncompletosAnuales().length) {
+                <div class="empty-state">
+                  Sin días incompletos registrados en el año.
+                </div>
+              } @else {
+                <table class="report-table report-table--compact">
+                  <thead>
+                    <tr>
+                      <th>Fecha</th>
+                      <th>Módulo</th>
+                      <th>Turno</th>
+                      <th>Hora del día</th>
+                      <th>Salida real</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (
+                      item of getDiasIncompletosAnuales();
+                      track item.anio +
+                        "-" +
+                        item.mes +
+                        "-" +
+                        item.dia +
+                        "-" +
+                        item.modulo
+                    ) {
+                      <tr>
+                        <td>{{ getFechaDiaIncompleto(item) }}</td>
+                        <td>{{ getModuloLabel(item.modulo) }}</td>
+                        <td>{{ getTurnoCodigo(item.turnoId) }}</td>
+                        <td>{{ item.horaDia }}</td>
+                        <td>{{ item.salidaReal }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              }
+            </article>
+          </div>
+        </div>
+      }
+    </section>
+  </div>
+</div>

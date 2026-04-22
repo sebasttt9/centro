@@ -1,0 +1,136 @@
+.turnos-table {
+  border-collapse: collapse;
+  width: 100%;
+  background: #f7f8fa;
+}
+.turnos-table th,
+.turnos-table td {
+  border: 1px solid #b0b0b0;
+  padding: 8px;
+  text-align: center;
+}
+.turno-color {
+  display: inline-block;
+  width: 32px;
+  height: 32px;
+  border-radius: 4px;
+  border: 1px solid #888;
+}
+.turnos {
+  background: #fff;
+  border-radius: 14px;
+  border: 1px solid #dbe3ef;
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.08);
+  padding: 1.5rem;
+  margin-bottom: 2rem;
+}
+
+.calendar-controls {
+  margin: 1rem 0 0.75rem;
+  display: flex;
+  gap: 0.9rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.calendar-period-controls {
+  background: #f8fafc;
+  border: 1px solid #dbe3ef;
+  border-radius: 10px;
+  padding: 0.75rem 0.85rem;
+}
+
+.calendar-period-controls label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-weight: 600;
+  color: #1f2937;
+}
+
+.period-input {
+  min-width: 12rem;
+  padding: 0.45rem 0.6rem;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background: #fff;
+}
+
+.turno-form {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.turno-form label {
+  display: grid;
+  gap: 0.35rem;
+  font-weight: 600;
+  color: #263248;
+}
+
+.turno-form input {
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 0.55rem 0.65rem;
+  font-size: 0.95rem;
+}
+
+.form-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 0.65rem;
+}
+
+.form-actions button {
+  min-width: 110px;
+}
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(3px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1100;
+  padding: 1rem;
+}
+
+.modal-panel {
+  width: min(520px, calc(100% - 2rem));
+  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+  border-radius: 14px;
+  border: 1px solid #e2e8f0;
+  padding: 1.15rem 1.2rem;
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.24);
+}
+
+.modal-panel h3 {
+  margin: 0 0 0.9rem;
+  color: #1e3a8a;
+}
+
+.estado-carga,
+.estado-error,
+.estado-vacio {
+  margin: 0.75rem 0;
+  padding: 0.6rem 0.8rem;
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+.estado-carga {
+  background: #eff6ff;
+  color: #1e3a8a;
+}
+
+.estado-error {
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+.estado-vacio {
+  background: #f8fafc;
+  color: #334155;
+}

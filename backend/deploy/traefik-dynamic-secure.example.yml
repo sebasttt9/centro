@@ -1,0 +1,40 @@
+http:
+  middlewares:
+    https-redirect:
+      redirectScheme:
+        scheme: https
+        permanent: true
+
+    secure-headers:
+      headers:
+        stsSeconds: 31536000
+        stsIncludeSubdomains: true
+        stsPreload: true
+        contentTypeNosniff: true
+        frameDeny: false
+        customFrameOptionsValue: "SAMEORIGIN"
+        referrerPolicy: "strict-origin-when-cross-origin"
+
+  routers:
+    app-http:
+      rule: Host(`app.example.com`)
+      entryPoints:
+        - web
+      middlewares:
+        - https-redirect
+      service: app-backend
+
+    app-https:
+      rule: Host(`app.example.com`)
+      entryPoints:
+        - websecure
+      tls: {}
+      middlewares:
+        - secure-headers
+      service: app-backend
+
+  services:
+    app-backend:
+      loadBalancer:
+        servers:
+          - url: "http://127.0.0.1:8000"

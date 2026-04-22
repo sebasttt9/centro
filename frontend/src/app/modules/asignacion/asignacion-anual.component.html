@@ -1,0 +1,556 @@
+<section class="annual-shell">
+  <header class="annual-hero">
+    <div class="annual-hero__title">
+      <p class="annual-hero__eyebrow">Centro de planificación</p>
+      <h1>Calendario anual · {{ anioVistaAnual }}</h1>
+      <p class="annual-hero__subtitle">
+        Vista ejecutiva de cobertura con navegación rápida por mes y foco en
+        lectura operativa.
+      </p>
+    </div>
+
+    <div class="annual-hero__actions">
+      <button
+        type="button"
+        class="btn btn-secondary"
+        (click)="volverCalendario()"
+      >
+        Volver
+      </button>
+      <button
+        type="button"
+        class="btn btn-primary"
+        (click)="recargarVistaAnual()"
+      >
+        Recargar
+      </button>
+    </div>
+  </header>
+
+  <section class="annual-panel annual-panel--controls">
+    <div class="annual-toolbar-grid">
+      <label>
+        Año
+        <input
+          id="annual-year"
+          name="annualYear"
+          class="period-input"
+          type="number"
+          [ngModel]="anioVistaAnual"
+          (ngModelChange)="onCambioAnioVistaAnual($event)"
+          min="2020"
+          max="2100"
+        />
+      </label>
+
+      <label>
+        Vista
+        <select
+          id="annual-view-mode"
+          name="annualViewMode"
+          class="period-input"
+          [ngModel]="vistaModo"
+          (ngModelChange)="onCambioVistaModo($event)"
+        >
+          <option [ngValue]="'mes'">Mes puntual</option>
+          <option [ngValue]="'anual'">Año completo</option>
+        </select>
+      </label>
+
+      @if (vistaModo === "mes") {
+        <label>
+          Mes
+          <select
+            id="annual-month"
+            name="annualMonth"
+            class="period-input"
+            [ngModel]="mesVista"
+            (ngModelChange)="onCambioMesVista($event)"
+          >
+            @for (m of months; track trackByMonth($index, m)) {
+              <option [ngValue]="m">{{ getMonthName(m) | titlecase }}</option>
+            }
+          </select>
+        </label>
+      }
+
+      <label>
+        Filas
+        <select
+          id="annual-page-size"
+          name="annualPageSize"
+          class="period-input"
+          [ngModel]="pageSize"
+          (ngModelChange)="onCambioTamanoPagina($event)"
+        >
+          @for (size of pageSizeOptions; track size) {
+            <option [ngValue]="size">{{ size }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="annual-toolbar-grid__search">
+        Buscar operador
+        <input
+          id="annual-search"
+          name="annualSearch"
+          class="period-input"
+          type="text"
+          [ngModel]="busquedaOperador"
+          (ngModelChange)="onCambioBusquedaOperador($event)"
+          placeholder="Nombre, apellido o legajo"
+        />
+      </label>
+
+      <label class="annual-check">
+        <input
+          type="checkbox"
+          id="annual-only-active"
+          name="annualOnlyActive"
+          [ngModel]="mostrarSoloActivos"
+          (ngModelChange)="onCambioSoloActivos($event)"
+        />
+        Solo activos
+      </label>
+
+      <label class="annual-check">
+        <input
+          type="checkbox"
+          id="annual-pro-weekend"
+          name="annualProWeekend"
+          [ngModel]="resaltarFinDeSemanaPro"
+          (ngModelChange)="onCambioResaltarFinDeSemanaPro($event)"
+        />
+        Resaltar fin de semana
+      </label>
+    </div>
+  </section>
+
+  <section class="annual-kpi-grid">
+    <article class="annual-kpi-card">
+      <span class="annual-kpi-card__label">Operadores visibles</span>
+      <strong class="annual-kpi-card__value">{{
+        agentesPaginados.length
+      }}</strong>
+      <small class="annual-kpi-card__meta"
+        >de {{ totalAgentesFiltrados }} filtrados</small
+      >
+    </article>
+
+    <article class="annual-kpi-card">
+      <span class="annual-kpi-card__label">Activos</span>
+      <strong class="annual-kpi-card__value">{{
+        totalAgentesActivosFiltrados
+      }}</strong>
+      <small class="annual-kpi-card__meta">según filtros actuales</small>
+    </article>
+
+    <article class="annual-kpi-card">
+      <span class="annual-kpi-card__label">Cobertura visible</span>
+      <strong class="annual-kpi-card__value"
+        >{{ coberturaGlobalVisible }}%</strong
+      >
+      <small class="annual-kpi-card__meta"
+        >{{ totalCeldasAsignadasVisibles }} /
+        {{ totalCeldasVisibles }} celdas</small
+      >
+    </article>
+
+    <article class="annual-kpi-card">
+      <span class="annual-kpi-card__label">Meses renderizados</span>
+      <strong class="annual-kpi-card__value">{{ mesesRender.length }}</strong>
+      <small class="annual-kpi-card__meta"
+        >modo {{ vistaModo === "anual" ? "anual" : "mensual" }}</small
+      >
+    </article>
+  </section>
+
+  <section class="annual-panel annual-panel--flow">
+    <div class="annual-pagination">
+      <span class="annual-pagination__meta">
+        Mostrando operadores
+        {{ indiceInicioPaginacion + (totalAgentesFiltrados ? 1 : 0) }}-{{
+          indiceFinPaginacion
+        }}
+        de {{ totalAgentesFiltrados }}
+      </span>
+
+      <button
+        type="button"
+        class="btn btn-secondary"
+        [disabled]="currentPage <= 1"
+        (click)="paginaAnterior()"
+      >
+        ◀ Anterior
+      </button>
+
+      <span class="annual-pagination__meta"
+        >Página {{ currentPage }} / {{ totalPaginas }}</span
+      >
+
+      <button
+        type="button"
+        class="btn btn-secondary"
+        [disabled]="currentPage >= totalPaginas"
+        (click)="paginaSiguiente()"
+      >
+        Siguiente ▶
+      </button>
+    </div>
+
+    @if (vistaModo === "anual") {
+      <div class="annual-month-rail">
+        <span class="annual-month-rail__label">Navegar mes</span>
+        @for (mesNav of mesesRender; track trackByMonth($index, mesNav)) {
+          <button
+            type="button"
+            class="annual-month-rail__chip"
+            [class.annual-month-rail__chip--active]="isMesExpandido(mesNav)"
+            [attr.aria-pressed]="isMesExpandido(mesNav)"
+            (click)="setMesExpandidoAnual(mesNav)"
+          >
+            {{ getMonthName(mesNav) | titlecase }}
+          </button>
+        }
+      </div>
+    }
+  </section>
+
+  <section class="annual-panel annual-panel--legend">
+    <button
+      type="button"
+      class="annual-legend__chip annual-legend__chip--all"
+      [class.annual-legend__chip--selected]="!filtroModuloLeyenda"
+      (click)="limpiarFiltroModuloLeyenda()"
+      title="Mostrar todos los calendarios"
+    >
+      Todos
+    </button>
+
+    @for (item of leyendaModulos; track item.key) {
+      <button
+        type="button"
+        class="annual-legend__chip"
+        [class.annual-legend__chip--muted]="!item.activo"
+        [class.annual-legend__chip--selected]="
+          isFiltroModuloLeyendaActivo(item.key)
+        "
+        [style.background]="item.color"
+        [style.color]="item.textColor"
+        [title]="
+          isFiltroModuloLeyendaActivo(item.key)
+            ? 'Filtro activo: ' + item.label
+            : item.activo
+              ? 'Filtrar por ' + item.label
+              : item.label + ' sin datos en el año'
+        "
+        (click)="toggleFiltroModuloLeyenda(item.key)"
+      >
+        {{ item.label }}
+      </button>
+    }
+  </section>
+
+  @if (cargandoVistaAnual) {
+    <div class="annual-state annual-state--loading">
+      Cargando vista anual...
+    </div>
+  } @else if (errorCarga) {
+    <div class="annual-state annual-state--error">
+      <span>{{ errorCarga }}</span>
+      <button
+        type="button"
+        class="btn btn-secondary"
+        (click)="recargarVistaAnual()"
+      >
+        Reintentar
+      </button>
+    </div>
+  } @else if (!agentesPaginados.length) {
+    <div class="annual-state annual-state--empty">
+      No hay operadores para mostrar con los filtros actuales.
+    </div>
+  } @else {
+    @if (cargandoMesesProgresivo) {
+      <div class="annual-state annual-state--loading">
+        Renderizando vista anual: {{ mesesRenderizados }}/12 meses.
+      </div>
+    }
+
+    <div class="annual-month-grid">
+      @for (mes of mesesRender; track trackByMonth($index, mes)) {
+        @let resumenMes = getResumenMes(mes);
+        @let mesExpandido = isMesExpandido(mes);
+        @let diasMeta = getDaysMeta(mes);
+        @let rowsMes = getRowsMes(mes);
+        @let franjasMes = getFranjasMes(mes);
+        <article
+          class="annual-month-card"
+          [class.annual-month-card--active]="mesExpandido"
+        >
+          <header class="annual-month-card__header">
+            <div>
+              <h2>{{ getMonthName(mes) | titlecase }} {{ anioVistaAnual }}</h2>
+              <p>
+                {{ resumenMes.celdasConAsignacion }} /
+                {{ resumenMes.totalCeldas }}
+                celdas con asignación
+              </p>
+            </div>
+
+            <div class="annual-month-card__stats">
+              <strong>{{ resumenMes.cobertura }}%</strong>
+              <small>Cobertura del mes</small>
+
+              @if (vistaModo === "anual") {
+                <button
+                  type="button"
+                  class="annual-month-expand-btn"
+                  [class.annual-month-expand-btn--active]="mesExpandido"
+                  [attr.aria-pressed]="mesExpandido"
+                  (click)="setMesExpandidoAnual(mes)"
+                >
+                  {{ mesExpandido ? "Detalle activo" : "Abrir detalle" }}
+                </button>
+              }
+            </div>
+          </header>
+
+          @if (mesExpandido) {
+            <div class="annual-month-card__toolbar">
+              <div class="annual-month-tabs">
+                <button
+                  type="button"
+                  class="annual-month-tab"
+                  [class.annual-month-tab--active]="
+                    isVistaDetalleMes(mes, 'turnos')
+                  "
+                  [attr.aria-pressed]="isVistaDetalleMes(mes, 'turnos')"
+                  (click)="setVistaDetalleMes(mes, 'turnos')"
+                >
+                  Turnos
+                </button>
+                <button
+                  type="button"
+                  class="annual-month-tab"
+                  [class.annual-month-tab--active]="
+                    isVistaDetalleMes(mes, 'franjas')
+                  "
+                  [attr.aria-pressed]="isVistaDetalleMes(mes, 'franjas')"
+                  (click)="setVistaDetalleMes(mes, 'franjas')"
+                >
+                  Franjas
+                </button>
+              </div>
+            </div>
+
+            @if (isVistaDetalleMes(mes, "turnos")) {
+              <div class="annual-window-shell">
+                <div class="annual-window-stage annual-table-wrap">
+                  <table class="annual-table">
+                    <thead>
+                      <tr>
+                        <th class="annual-col-operator">Operador</th>
+                        @for (
+                          diaMeta of diasMeta;
+                          track trackByDay($index, diaMeta.day)
+                        ) {
+                          <th
+                            [class.annual-weekend]="
+                              resaltarFinDeSemanaPro && diaMeta.weekend
+                            "
+                          >
+                            <span>{{ diaMeta.day }}</span>
+                            <small>{{ diaMeta.weekdayMin }}</small>
+                          </th>
+                        }
+                      </tr>
+                    </thead>
+
+                    <tbody>
+                      @for (
+                        row of rowsMes;
+                        track trackByAgenteRow($index, row);
+                        let idx = $index
+                      ) {
+                        <tr
+                          [class.annual-row-separator]="
+                            (indiceInicioPaginacion + idx + 1) % 6 === 0
+                          "
+                        >
+                          <td class="annual-operator-cell">
+                            <div class="annual-operator-cell__main">
+                              <span class="annual-operator-index">{{
+                                indiceInicioPaginacion + idx + 1
+                              }}</span>
+                              <span
+                                class="annual-operator-name"
+                                [title]="getNombreAgente(row.agente)"
+                              >
+                                {{ getNombreAgente(row.agente) }}
+                              </span>
+                              @if (!row.agente.activo) {
+                                <span class="annual-inactive-badge"
+                                  >Inactivo</span
+                                >
+                              }
+                            </div>
+                            <small class="annual-operator-cell__meta"
+                              >{{ row.diasConAsignacion }} día(s) con
+                              asignación</small
+                            >
+                          </td>
+
+                          @for (
+                            diaMeta of diasMeta;
+                            track trackByDay($index, diaMeta.day);
+                            let dayIndex = $index
+                          ) {
+                            @let info = row.infos[dayIndex];
+                            <td
+                              class="annual-day-cell"
+                              [class.annual-weekend]="
+                                resaltarFinDeSemanaPro && diaMeta.weekend
+                              "
+                            >
+                              <span
+                                class="annual-chip"
+                                [class.annual-chip--empty]="!info?.hasData"
+                                [class.annual-chip--multi]="!!info?.multiModule"
+                                [ngStyle]="{
+                                  background: info?.color || '#ffffff',
+                                  color: info?.textColor || '#64748b',
+                                }"
+                                [title]="info?.tooltip || ''"
+                              >
+                                <span class="annual-chip__text">{{
+                                  info?.codigo || "—"
+                                }}</span>
+                              </span>
+                            </td>
+                          }
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            }
+
+            @if (isVistaDetalleMes(mes, "franjas")) {
+              <section class="annual-franja-section">
+                <div class="annual-franja-section__head">
+                  <h3>Cobertura diaria por franja</h3>
+                  <small>Solape entre turnos y franjas activas del mes</small>
+                </div>
+
+                @if (franjasLoading) {
+                  <div class="annual-state annual-state--loading">
+                    Cargando franjas horarias...
+                  </div>
+                } @else if (!franjasMes.length) {
+                  <div class="annual-state annual-state--empty">
+                    No hay franjas horarias activas para visualizar.
+                  </div>
+                } @else {
+                  <div class="annual-window-shell">
+                    <div class="annual-window-stage annual-franja-wrap">
+                      <table class="annual-franja-table">
+                        <thead>
+                          <tr>
+                            <th class="annual-franja-col">Franja</th>
+                            @for (
+                              diaMeta of diasMeta;
+                              track trackByDay($index, diaMeta.day)
+                            ) {
+                              <th
+                                [class.annual-weekend]="
+                                  resaltarFinDeSemanaPro && diaMeta.weekend
+                                "
+                              >
+                                <span>{{ diaMeta.day }}</span>
+                                <small>{{ diaMeta.weekdayMin }}</small>
+                              </th>
+                            }
+                            <th class="annual-franja-summary">Prom</th>
+                            <th class="annual-franja-summary">Min</th>
+                            <th class="annual-franja-summary">Max</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          @for (
+                            rowFranja of franjasMes;
+                            track trackByFranja($index, rowFranja)
+                          ) {
+                            <tr>
+                              <td class="annual-franja-name-cell">
+                                <span class="annual-franja-name">{{
+                                  rowFranja.franja.nombre
+                                }}</span>
+                                <small
+                                  >{{
+                                    rowFranja.franja.hora_inicio.slice(0, 5)
+                                  }}
+                                  -
+                                  {{
+                                    rowFranja.franja.hora_fin.slice(0, 5)
+                                  }}</small
+                                >
+                              </td>
+
+                              @for (
+                                diaMeta of diasMeta;
+                                track trackByDay($index, diaMeta.day);
+                                let dayIndex = $index
+                              ) {
+                                @let count = rowFranja.counts[dayIndex] || 0;
+                                <td
+                                  class="annual-franja-count-cell"
+                                  [class.annual-franja-count-cell--zero]="
+                                    count === 0
+                                  "
+                                  [class.annual-franja-count-cell--low]="
+                                    count > 0 && count < 3
+                                  "
+                                  [class.annual-franja-count-cell--ok]="
+                                    count >= 3
+                                  "
+                                  [class.annual-weekend]="
+                                    resaltarFinDeSemanaPro && diaMeta.weekend
+                                  "
+                                >
+                                  {{ count || "—" }}
+                                </td>
+                              }
+
+                              <td class="annual-franja-stat-cell">
+                                {{ rowFranja.promedio }}
+                              </td>
+                              <td class="annual-franja-stat-cell">
+                                {{ rowFranja.minimo }}
+                              </td>
+                              <td class="annual-franja-stat-cell">
+                                {{ rowFranja.maximo }}
+                              </td>
+                            </tr>
+                          }
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                }
+              </section>
+            }
+          } @else if (vistaModo === "anual") {
+            <div class="annual-month-card__collapsed">
+              <span>
+                Mes en modo compacto para optimizar rendimiento. Usa “Abrir
+                detalle” para cargar su tablero completo.
+              </span>
+            </div>
+          }
+        </article>
+      }
+    </div>
+  }
+</section>

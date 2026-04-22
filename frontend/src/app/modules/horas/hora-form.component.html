@@ -1,0 +1,113 @@
+<form (ngSubmit)="onSubmit()">
+  <label
+    >Agente (ID):
+    <input
+      [(ngModel)]="hora.agente_id"
+      name="agente_id"
+      required
+      type="number"
+    />
+  </label>
+  <label
+    >Año:
+    <input
+      id="hora-form-anio"
+      [(ngModel)]="hora.anio"
+      name="anio"
+      required
+      type="number"
+    />
+  </label>
+  <label
+    >Mes:
+    <input
+      id="hora-form-mes"
+      [(ngModel)]="hora.mes"
+      name="mes"
+      required
+      type="number"
+    />
+  </label>
+  <label
+    >Día:
+    <input
+      id="hora-form-dia"
+      [(ngModel)]="hora.dia"
+      name="dia"
+      required
+      type="number"
+    />
+  </label>
+  <label
+    >Turno (ID):
+    <input
+      id="hora-form-turno-id"
+      [(ngModel)]="hora.turno_id"
+      name="turno_id"
+      required
+      type="number"
+    />
+  </label>
+  <label
+    >Motivo (ID):
+    <input
+      [(ngModel)]="hora.motivo_id"
+      name="motivo_id"
+      required
+      type="number"
+    />
+  </label>
+  <label
+    >Horas extras:
+    <input
+      id="hora-form-horas-extras"
+      [(ngModel)]="hora.horas_extras"
+      name="horas_extras"
+      type="number"
+    />
+  </label>
+  <label
+    >Horas suplementarias:
+    <input
+      [(ngModel)]="hora.horas_suplementarias"
+      name="horas_suplementarias"
+      type="number"
+    />
+  </label>
+  <label
+    >Horas 100%:
+    <input
+      id="hora-form-horas-100"
+      [(ngModel)]="hora.horas_100"
+      name="horas_100"
+      type="number"
+    />
+  </label>
+  <label
+    >Horas 50%:
+    <input
+      id="hora-form-horas-50"
+      [(ngModel)]="hora.horas_50"
+      name="horas_50"
+      type="number"
+    />
+  </label>
+  <label
+    >Horas nocturnas:
+    <input
+      [(ngModel)]="hora.horas_nocturnas"
+      name="horas_nocturnas"
+      type="number"
+    />
+  </label>
+  <label
+    >Horas 25%:
+    <input
+      id="hora-form-horas-25"
+      [(ngModel)]="hora.horas_25"
+      name="horas_25"
+      type="number"
+    />
+  </label>
+  <button type="submit">Guardar</button>
+</form>

@@ -1,0 +1,50 @@
+<form (ngSubmit)="onSubmit()">
+  <label>
+    Código:
+    <input id="turno-form-codigo" [(ngModel)]="turno.codigo" name="codigo" required />
+  </label>
+  <label>
+    Nombre:
+    <input id="turno-form-nombre" [(ngModel)]="turno.nombre" name="nombre" />
+  </label>
+  <label>
+    Horario:
+    <input id="turno-form-hora" type="time" [(ngModel)]="turno.hora" name="hora" required />
+  </label>
+  <label>
+    Hora inicio:
+    <input
+      id="turno-form-hora-inicio"
+      type="time"
+      [(ngModel)]="turno.hora_inicio"
+      name="hora_inicio"
+      required
+    />
+  </label>
+  <label>
+    Hora fin:
+    <input id="turno-form-hora-fin" type="time" [(ngModel)]="turno.hora_fin" name="hora_fin" required />
+  </label>
+  <label>
+    Color (hex, ej: #b3d9ff):
+    <input
+      id="turno-form-color-picker"
+      type="color"
+      [(ngModel)]="turno.color"
+      name="color"
+      [value]="turno.color || '#e3e6ee'"
+    />
+    <input
+      id="turno-form-color-hex"
+      type="text"
+      [(ngModel)]="turno.color"
+      name="color_hex"
+      placeholder="#e3e6ee"
+      pattern="^#[0-9A-Fa-f]{6}$"
+    />
+  </label>
+  <div class="turno-form-buttons">
+    <button type="submit">Guardar</button>
+    <button type="button" (click)="cancelarForm()">Cancelar</button>
+  </div>
+</form>

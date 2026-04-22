@@ -1,0 +1,94 @@
+<nav class="main-nav">
+  <ul>
+    <li>
+      <a
+        [routerLink]="['/dashboard']"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{ exact: true }"
+        >Dashboard</a
+      >
+    </li>
+    <li>
+      <a
+        [routerLink]="['/agentes']"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{ exact: true }"
+        >Operadores</a
+      >
+    </li>
+    <li>
+      <a
+        [routerLink]="['/turnos']"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{ exact: true }"
+        >Turnos</a
+      >
+    </li>
+    <li>
+      <a
+        [routerLink]="['/calculo-horas']"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{ exact: true }"
+        >Calculo de Horas</a
+      >
+    </li>
+    <li>
+      <a
+        [routerLink]="['/reportes-operador']"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{ exact: true }"
+        >Reportes</a
+      >
+    </li>
+    <li>
+      <a [routerLink]="['/asignacion']" routerLinkActive="active"
+        >Calendarios</a
+      >
+    </li>
+    <li>
+      <a [routerLink]="['/correos-historial']" routerLinkActive="active"
+        >Correos</a
+      >
+    </li>
+    <li
+      class="notifications"
+      (mouseenter)="onNotificacionesMouseEnter()"
+      (mouseleave)="onNotificacionesMouseLeave()"
+    >
+      <a
+        href=""
+        (click)="toggleNotificaciones($event)"
+        class="notifications-trigger"
+      >
+        🔔
+        @if (totalNotificaciones > 0) {
+          <span class="notifications-badge">{{ totalNotificaciones }}</span>
+        }
+      </a>
+      @if (mostrarNotificaciones) {
+        <div class="notifications-panel">
+          <div class="notifications-title">Notificaciones</div>
+          <div class="notifications-total">
+            Total pendientes: <strong>{{ totalNotificaciones }}</strong>
+          </div>
+          @if (notificaciones.length) {
+            <ul>
+              @for (item of notificaciones; track item.modulo) {
+                <li>
+                  <strong>{{ item.total }}</strong>
+                  solicitud(es) pendiente(s) · módulo
+                  <strong>{{ getModuloNombre(item.modulo) }}</strong>
+                </li>
+              }
+            </ul>
+          } @else {
+            <div class="notifications-empty">Sin pendientes</div>
+          }
+        </div>
+      }
+    </li>
+    <li class="logout">
+      <button type="button" class="logout-btn" (click)="logout()">Salir</button>
+    </li>
+  </ul>
+</nav>

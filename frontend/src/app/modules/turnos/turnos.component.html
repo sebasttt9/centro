@@ -1,0 +1,232 @@
+<div class="turnos">
+  <h2>Turnos</h2>
+  <div class="calendar-controls calendar-period-controls">
+    <label>
+      Tipo de asignación:
+      <select
+        id="turnos-modulo"
+        name="selectedModuloCalendario"
+        class="period-input"
+        [(ngModel)]="selectedModuloCalendario"
+        (ngModelChange)="onModuloChange()"
+      >
+        @for (module of calendarModulesTurnos; track module) {
+          <option [ngValue]="module.key">
+            {{ module.label }}
+          </option>
+        }
+      </select>
+    </label>
+    <button class="btn btn-primary" (click)="mostrarCrear()">
+      Agregar turno
+    </button>
+  </div>
+  @if (cargando) {
+    <div class="estado-carga">Cargando turnos...</div>
+  }
+  @if (!cargando && errorCarga) {
+    <div class="estado-error">
+      {{ errorCarga }}
+    </div>
+  }
+  @if (!cargando && !errorCarga && !turnos.length) {
+    <div class="estado-vacio">Este calendario no tiene turnos todavía.</div>
+  }
+  <table class="turnos-table">
+    <thead>
+      <tr>
+        <th>Código</th>
+        <th>Horario</th>
+        <th>Hora inicio</th>
+        <th>Hora fin</th>
+        <th>Color</th>
+        <th>Editar</th>
+        <th>Eliminar</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (turno of turnos; track turno) {
+        <tr>
+          <td>{{ getCodigoTurnoLabel(turno.codigo) }}</td>
+          <td>{{ turno.hora }}</td>
+          <td>{{ turno.hora_inicio }}</td>
+          <td>{{ turno.hora_fin }}</td>
+          <td>
+            <span
+              class="turno-color"
+              [ngStyle]="{ background: turno.color }"
+            ></span>
+          </td>
+          <td>
+            <button class="btn btn-secondary" (click)="editarTurno(turno)">
+              Editar
+            </button>
+          </td>
+          <td>
+            <button
+              class="btn btn-danger"
+              (click)="solicitarEliminarTurno(turno.id)"
+            >
+              Eliminar
+            </button>
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+
+  @if (creando) {
+    <div class="modal-overlay" (click)="cancelarCrear()">
+      <div class="modal-panel" (click)="$event.stopPropagation()">
+        <h3>Crear turno</h3>
+        <form (ngSubmit)="crearTurno()" class="turno-form">
+          <label>
+            Código:
+            <input
+              id="nuevo-turno-codigo"
+              [(ngModel)]="nuevoTurno.codigo"
+              name="codigo"
+              placeholder="Ej: M"
+            />
+          </label>
+          <label>
+            Horario:
+            <input
+              id="nuevo-turno-hora"
+              [(ngModel)]="nuevoTurno.hora"
+              name="hora"
+              placeholder="Ej: 08:00 - 16:00"
+            />
+          </label>
+          <label>
+            Hora inicio:
+            <input
+              id="nuevo-turno-hora-inicio"
+              type="time"
+              [(ngModel)]="nuevoTurno.hora_inicio"
+              name="hora_inicio"
+            />
+          </label>
+          <label>
+            Hora fin:
+            <input
+              id="nuevo-turno-hora-fin"
+              type="time"
+              [(ngModel)]="nuevoTurno.hora_fin"
+              name="hora_fin"
+            />
+          </label>
+          <label>
+            Color:
+            <input
+              id="nuevo-turno-color"
+              [(ngModel)]="nuevoTurno.color"
+              name="color"
+              type="color"
+            />
+          </label>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Crear</button>
+            <button
+              type="button"
+              class="btn btn-secondary"
+              (click)="cancelarCrear()"
+            >
+              Cancelar
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  @if (editando) {
+    <div class="modal-overlay" (click)="cancelarEdicion()">
+      <div class="modal-panel" (click)="$event.stopPropagation()">
+        <h3>Editar turno</h3>
+        <form (ngSubmit)="guardarTurno()" class="turno-form">
+          <label>
+            Código:
+            <input
+              id="editar-turno-codigo"
+              [(ngModel)]="turnoEdit.codigo"
+              name="codigo"
+              placeholder="Ej: M"
+            />
+          </label>
+          <label>
+            Horario:
+            <input
+              id="editar-turno-hora"
+              [(ngModel)]="turnoEdit.hora"
+              name="hora"
+              placeholder="Ej: 08:00 - 16:00"
+            />
+          </label>
+          <label>
+            Hora inicio:
+            <input
+              id="editar-turno-hora-inicio"
+              type="time"
+              [(ngModel)]="turnoEdit.hora_inicio"
+              name="hora_inicio"
+            />
+          </label>
+          <label>
+            Hora fin:
+            <input
+              id="editar-turno-hora-fin"
+              type="time"
+              [(ngModel)]="turnoEdit.hora_fin"
+              name="hora_fin"
+            />
+          </label>
+          <label>
+            Color:
+            <input
+              id="editar-turno-color"
+              [(ngModel)]="turnoEdit.color"
+              name="color"
+              type="color"
+            />
+          </label>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Guardar</button>
+            <button
+              type="button"
+              class="btn btn-secondary"
+              (click)="cancelarEdicion()"
+            >
+              Cancelar
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  @if (confirmandoEliminacion) {
+    <div class="modal-overlay" (click)="cancelarEliminarTurno()">
+      <div class="modal-panel" (click)="$event.stopPropagation()">
+        <h3>Confirmar eliminación</h3>
+        <p>¿Seguro que desea eliminar este turno?</p>
+        <div class="form-actions">
+          <button
+            type="button"
+            class="btn btn-danger"
+            (click)="confirmarEliminarTurno()"
+          >
+            Eliminar
+          </button>
+          <button
+            type="button"
+            class="btn btn-secondary"
+            (click)="cancelarEliminarTurno()"
+          >
+            Cancelar
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

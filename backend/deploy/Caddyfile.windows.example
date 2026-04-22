@@ -1,0 +1,14 @@
+:80 {
+    root * C:\Users\sebas\Desktop\centro\frontend\dist\frontend
+    encode zstd gzip
+
+    @api path /api/*
+    handle @api {
+        uri strip_prefix /api
+        reverse_proxy 127.0.0.1:8000
+    }
+
+    try_files {path} /index.html
+    file_server
+}
+

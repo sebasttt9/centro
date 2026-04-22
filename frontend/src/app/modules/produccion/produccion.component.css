@@ -1,0 +1,104 @@
+.prod-wrap {
+  margin: 1.8rem;
+  display: grid;
+  gap: 1rem;
+}
+
+.prod-hero {
+  background: linear-gradient(135deg, #f8fafc 0%, #edfdf3 100%);
+  border: 1px solid #d4eedd;
+  border-radius: 14px;
+  padding: 1rem 1.2rem;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.prod-title {
+  margin: 0;
+  color: #1e293b;
+  font-size: 1.55rem;
+  font-weight: 800;
+}
+
+.prod-subtitle {
+  margin: 0.25rem 0 0;
+  color: #64748b;
+  font-size: 0.95rem;
+}
+
+.prod-badge {
+  background: #dcfce7;
+  color: #15803d;
+  border: 1px solid #86efac;
+  border-radius: 999px;
+  padding: 0.28rem 0.7rem;
+  font-size: 0.76rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.prod-grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 1rem;
+}
+
+.prod-card {
+  background: #ffffff;
+  border: 1px solid #dbe3ef;
+  border-radius: 12px;
+  padding: 1rem;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+}
+
+.prod-card--main {
+  grid-row: span 2;
+}
+
+.prod-card h2,
+.prod-card h3 {
+  margin: 0 0 0.55rem;
+  color: #1f2937;
+}
+
+.prod-card h2 {
+  font-size: 1.1rem;
+}
+
+.prod-card h3 {
+  font-size: 1rem;
+}
+
+.prod-card p,
+.prod-card li {
+  color: #475569;
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+
+.prod-card ul {
+  margin: 0.3rem 0 0;
+  padding-left: 1rem;
+}
+
+.prod-placeholder {
+  margin-top: 0.8rem;
+  border: 1px dashed #cbd5e1;
+  border-radius: 10px;
+  padding: 1rem;
+  color: #64748b;
+  background: #f8fafc;
+  font-weight: 600;
+}
+
+@media (max-width: 900px) {
+  .prod-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .prod-card--main {
+    grid-row: auto;
+  }
+}

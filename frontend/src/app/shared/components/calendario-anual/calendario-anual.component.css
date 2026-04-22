@@ -1,0 +1,45 @@
+.calendario-anual {
+  width: 100%;
+  margin: 0 auto 24px auto;
+}
+.meses {
+  display: flex;
+  gap: 18px;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+.mes {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 48px;
+}
+.mes-nombre {
+  font-weight: 600;
+  margin-bottom: 4px;
+  font-size: 1em;
+}
+.dias {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.dia-circulo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  font-size: 1.15em;
+  font-weight: 700;
+  color: #fff;
+  border-radius: 8px;
+  margin: 3px;
+  box-shadow: 0 1px 2px #0001;
+  vertical-align: middle;
+  transition: background 0.2s;
+}
+.dia-vacio {
+  background: #e0e0e0;
+  opacity: 0.3;
+}

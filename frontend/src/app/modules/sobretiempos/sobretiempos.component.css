@@ -1,0 +1,93 @@
+.sobretiempos-page {
+  padding: 1rem;
+}
+
+.sobretiempos-card {
+  max-width: 900px;
+  margin: 0 auto;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  padding: 1rem;
+  box-shadow: var(--shadow-soft);
+}
+
+.meta-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
+  margin-bottom: 0.8rem;
+}
+
+.nota {
+  border: 1px solid #bfdbfe;
+  background: #eff6ff;
+  color: #1e3a8a;
+  border-radius: 8px;
+  padding: 0.55rem 0.7rem;
+  margin-bottom: 0.65rem;
+}
+
+.nota-warning {
+  border-color: #fcd34d;
+  background: #fffbeb;
+  color: #92400e;
+}
+
+.metodo-box {
+  border: 1px solid var(--border-soft);
+  border-radius: 10px;
+  padding: 0.7rem;
+  margin-bottom: 0.75rem;
+  display: grid;
+  gap: 0.45rem;
+  background: #f8fafc;
+}
+
+.horario-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+  margin-bottom: 0.7rem;
+}
+
+.horario-grid label,
+.metodo-box label {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.resumen-box {
+  border: 1px solid var(--border-soft);
+  border-radius: 10px;
+  padding: 0.7rem;
+  background: #f8fafc;
+  display: grid;
+  gap: 0.4rem;
+  margin-bottom: 0.8rem;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+}
+
+.estado {
+  padding: 0.6rem;
+  border-radius: 8px;
+  background: #f8fafc;
+}
+
+.estado-error {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+@media (max-width: 900px) {
+  .meta-grid,
+  .horario-grid {
+    grid-template-columns: 1fr;
+  }
+}

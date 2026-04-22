@@ -1,0 +1,95 @@
+<div class="sobretiempos-page">
+  <div class="sobretiempos-card">
+    <h2>Registro de Sobretiempos</h2>
+
+    @if (cargando) {
+      <div class="estado">Cargando contexto...</div>
+    }
+
+    @if (!cargando && errorCarga) {
+      <div class="estado estado-error">{{ errorCarga }}</div>
+    }
+
+    @if (!cargando && !errorCarga) {
+      <div class="meta-grid">
+        <div>
+          <strong>Operador:</strong> {{ agente?.nombre }}
+          {{ agente?.apellido || "" }}
+        </div>
+        <div><strong>Fecha:</strong> {{ dia }}/{{ mes }}/{{ anio }}</div>
+        <div>
+          <strong>Clase activa:</strong> {{ claseActiva || "Sin clase" }}
+        </div>
+      </div>
+
+      <div class="nota">{{ notificacionEstadoDia }}</div>
+
+      @if (notificacionConflictoClase) {
+        <div class="nota nota-warning">{{ notificacionConflictoClase }}</div>
+      }
+
+      <div class="metodo-box">
+        <h3>Método de sobretiempo</h3>
+        <label>
+          <input
+            type="radio"
+            name="metodo_st"
+            value="100"
+            [(ngModel)]="metodo"
+          />
+          Horas extras 100% (asistencia en día libre)
+        </label>
+        <label>
+          <input
+            type="radio"
+            name="metodo_st"
+            value="50"
+            [(ngModel)]="metodo"
+          />
+          Solicitud parcial (horas suplementarias 50%)
+        </label>
+      </div>
+
+      @if (metodo === "50") {
+        <div class="horario-grid">
+          <label>
+            Inicio:
+            <input id="sobretiempo-inicio-parcial" name="inicioParcial" type="time" [(ngModel)]="inicioParcial" />
+          </label>
+          <label>
+            Fin:
+            <input id="sobretiempo-fin-parcial" name="finParcial" type="time" [(ngModel)]="finParcial" />
+          </label>
+        </div>
+      }
+
+      <div class="resumen-box">
+        <div>
+          <strong>Horario a registrar:</strong> {{ horarioFinal.inicio }} -
+          {{ horarioFinal.fin }}
+        </div>
+        <div>
+          <strong>Nocturnas 25% estimadas (19:00-06:00):</strong>
+          {{ horasNocturnas25 }}h
+        </div>
+      </div>
+
+      <div class="actions">
+        <button
+          class="btn btn-primary"
+          (click)="guardar()"
+          [disabled]="guardando"
+        >
+          {{ guardando ? "Guardando..." : "Guardar sobretiempo" }}
+        </button>
+        <button
+          class="btn btn-secondary"
+          (click)="volverAsignacion()"
+          [disabled]="guardando"
+        >
+          Volver
+        </button>
+      </div>
+    }
+  </div>
+</div>

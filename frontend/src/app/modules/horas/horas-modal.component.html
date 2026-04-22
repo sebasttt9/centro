@@ -1,0 +1,29 @@
+@if (visible) {
+  <div class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <span>{{ title }}</span>
+        <button class="close-btn" (click)="onClose()">&times;</button>
+      </div>
+      <div class="modal-body">
+        @if (!isDelete) {
+          <app-hora-form [hora]="hora" (save)="onSave($event)"></app-hora-form>
+        }
+        @if (isDelete) {
+          <p>¿Seguro que deseas eliminar este registro?</p>
+        }
+      </div>
+      <div class="modal-footer">
+        <button (click)="onClose()">Cancelar</button>
+        @if (!isDelete) {
+          <button (click)="onSave(hora)">Guardar</button>
+        }
+        @if (isDelete) {
+          <button (click)="onConfirmDelete()" class="danger">
+            Eliminar
+          </button>
+        }
+      </div>
+    </div>
+  </div>
+}

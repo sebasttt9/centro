@@ -1,0 +1,32 @@
+@if (visible) {
+  <div class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <span
+          >Calendario anual de turnos - {{ agente?.nombre }}
+          {{ agente?.apellido }}</span
+          >
+          <button class="close-btn" (click)="onClose()">&times;</button>
+        </div>
+        <div class="modal-body">
+          <app-calendario-anual
+            [horas]="horas"
+            [turnos]="turnos"
+            [motivos]="motivos"
+            [anio]="anio"
+          ></app-calendario-anual>
+          <div class="metricas-operador">
+            <h4>Métricas del año actual</h4>
+            <ul>
+              <li>Total de horas: {{ formatHours(totalHoras) }}</li>
+              <li>Horas de vacaciones: {{ totalVacaciones }}</li>
+              <li>Cambios de turno: {{ totalCambiosTurno }}</li>
+            </ul>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button (click)="onClose()">Cerrar</button>
+        </div>
+      </div>
+    </div>
+  }
