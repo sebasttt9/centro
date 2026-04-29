@@ -320,6 +320,162 @@
   font-weight: 600;
 }
 
+.db-card--metricas {
+  background: linear-gradient(180deg, #f8fbff 0%, #ffffff 55%);
+}
+
+.db-metricas-resumen {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+
+.db-metricas-pill {
+  border: 1px solid #c7dbff;
+  border-radius: 10px;
+  background: #eff6ff;
+  padding: 0.5rem 0.65rem;
+  display: grid;
+  gap: 0.15rem;
+}
+
+.db-metricas-pill__label {
+  font-size: 0.72rem;
+  color: #1e3a8a;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-weight: 800;
+}
+
+.db-metricas-pill__value {
+  font-size: 1rem;
+  color: #0f172a;
+}
+
+.db-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.db-metricas-table {
+  width: 100%;
+  min-width: 1240px;
+  border-collapse: collapse;
+  border: 1px solid #dbe3ef;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.db-metricas-table th,
+.db-metricas-table td {
+  border-bottom: 1px solid #e2e8f0;
+  padding: 0.5rem 0.55rem;
+  font-size: 0.8rem;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.db-metricas-table thead th {
+  background: #f8fafc;
+  color: #1e293b;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.db-metricas-table--operativa thead tr:first-child th {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+}
+
+.db-metricas-table--operativa thead tr:nth-child(2) th {
+  position: sticky;
+  top: 33px;
+  z-index: 3;
+}
+
+.db-metricas-table--operativa thead tr:first-child th:first-child {
+  z-index: 6;
+}
+
+.db-metricas-group {
+  text-align: center !important;
+  color: #f8fafc !important;
+}
+
+.db-metricas-group--horas {
+  background: linear-gradient(90deg, #2563eb 0%, #1d4ed8 100%) !important;
+}
+
+.db-metricas-group--sobretiempos {
+  background: linear-gradient(90deg, #0f766e 0%, #0f9f93 100%) !important;
+}
+
+.db-metricas-group--subsistencias {
+  background: linear-gradient(90deg, #7c3aed 0%, #9333ea 100%) !important;
+}
+
+.db-metricas-table__name,
+.db-metricas-table th:first-child,
+.db-metricas-table td:first-child {
+  text-align: left;
+}
+
+.db-metricas-table--operativa td:first-child,
+.db-metricas-table--operativa th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: #ffffff;
+}
+
+.db-metricas-table--operativa thead th:first-child {
+  background: #e2ecff;
+}
+
+.db-metricas-rank {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.05rem;
+  padding: 0.08rem 0.3rem;
+  border-radius: 999px;
+  border: 1px solid #bfdbfe;
+  background: #dbeafe;
+  color: #1e3a8a;
+  font-size: 0.72rem;
+  font-weight: 800;
+  margin-right: 0.42rem;
+}
+
+.db-metricas-sobretiempo-cell {
+  display: grid;
+  gap: 0.22rem;
+}
+
+.db-metricas-mini-track {
+  height: 7px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  overflow: hidden;
+}
+
+.db-metricas-mini-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #0f766e 0%, #14b8a6 100%);
+}
+
+.db-metricas-table tbody tr:nth-child(even) {
+  background: #fbfdff;
+}
+
+.db-metricas-table tfoot th {
+  background: #eff6ff;
+  color: #0f172a;
+  font-weight: 900;
+}
+
 .chart-list {
   display: grid;
   gap: 0.5rem;
@@ -515,6 +671,7 @@
   }
 
   .comparativo-lista,
+  .db-metricas-resumen,
   .acumulado-metricas {
     grid-template-columns: 1fr;
   }

@@ -162,3 +162,54 @@ export interface HistorialCorreo {
     detalle_error?: string | null;
     creado_en?: string | null;
 }
+
+export interface DashboardMetricasOperativasFila {
+    agente_id: number;
+    nombre: string;
+    total_horas_extras: number;
+    total_horas_extras_hms: string;
+    total_horas_suplementarias: number;
+    total_horas_suplementarias_hms: string;
+    total_horas_100: number;
+    total_horas_100_hms: string;
+    total_horas_50: number;
+    total_horas_50_hms: string;
+    total_horas_nocturnas: number;
+    total_horas_nocturnas_hms: string;
+    total_horas_25: number;
+    total_horas_25_hms: string;
+    total_sobretiempos_mes: number;
+    total_sobretiempos_mes_hms: string;
+    dias_trabajados: number;
+    dias_cobrados_subsistencias: number;
+    total_subsistencias_dolares: number;
+    subsistencia_valor_por_turno: number;
+}
+
+export interface DashboardMetricasOperativasTotales {
+    total_horas_extras: number;
+    total_horas_extras_hms?: string;
+    total_horas_suplementarias: number;
+    total_horas_suplementarias_hms?: string;
+    total_horas_100: number;
+    total_horas_100_hms?: string;
+    total_horas_50: number;
+    total_horas_50_hms?: string;
+    total_horas_nocturnas: number;
+    total_horas_nocturnas_hms?: string;
+    total_horas_25: number;
+    total_horas_25_hms?: string;
+    total_sobretiempos_mes: number;
+    total_sobretiempos_mes_hms?: string;
+    total_dias_trabajados: number;
+    total_dias_cobrados_subsistencias: number;
+    total_subsistencias_dolares: number;
+    subsistencia_valor_por_turno: number;
+}
+
+export interface DashboardMetricasOperativasResponse {
+    anio: number;
+    mes: number;
+    filas: DashboardMetricasOperativasFila[];
+    totales: DashboardMetricasOperativasTotales;
+}

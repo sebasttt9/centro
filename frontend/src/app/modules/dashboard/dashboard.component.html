@@ -142,6 +142,188 @@
     </section>
 
     <section class="db-grid">
+      <article class="db-card db-card--wide db-card--metricas">
+        <div class="db-card__head">
+          <h2>Métricas operativas consolidadas</h2>
+          <small>
+            {{ getNombreMes(selectedMonth) }} {{ selectedYear }} · Subsistencia
+            ${{ metricasOperativasTotales?.subsistencia_valor_por_turno || 0 }}
+          </small>
+        </div>
+
+        @if (hasMetricasOperativas()) {
+          <div class="db-metricas-resumen">
+            <div class="db-metricas-pill">
+              <span class="db-metricas-pill__label">Total sobretiempos</span>
+              <strong class="db-metricas-pill__value">{{
+                getTotalSobretiempoOperativoDisplay()
+              }}</strong>
+            </div>
+            <div class="db-metricas-pill">
+              <span class="db-metricas-pill__label">Días trabajados</span>
+              <strong class="db-metricas-pill__value">{{
+                metricasOperativasTotales?.total_dias_trabajados || 0
+              }}</strong>
+            </div>
+            <div class="db-metricas-pill">
+              <span class="db-metricas-pill__label">Subsistencias mes</span>
+              <strong class="db-metricas-pill__value">{{
+                metricasOperativasTotales?.total_subsistencias_dolares
+                  | currency: "USD"
+              }}</strong>
+            </div>
+          </div>
+
+          <div class="db-table-wrap">
+            <table class="db-metricas-table db-metricas-table--operativa">
+              <thead>
+                <tr class="db-metricas-table__group-row">
+                  <th rowspan="2">Agente</th>
+                  <th
+                    colspan="6"
+                    class="db-metricas-group db-metricas-group--horas"
+                  >
+                    Cálculo horas
+                  </th>
+                  <th
+                    colspan="1"
+                    class="db-metricas-group db-metricas-group--sobretiempos"
+                  >
+                    Total sobretiempos
+                  </th>
+                  <th
+                    colspan="3"
+                    class="db-metricas-group db-metricas-group--subsistencias"
+                  >
+                    Subsistencias
+                  </th>
+                </tr>
+                <tr>
+                  <th>Horas extras</th>
+                  <th>Horas suplementarias</th>
+                  <th>Horas 100%</th>
+                  <th>Horas 50%</th>
+                  <th>Horas nocturnas</th>
+                  <th>Horas 25%</th>
+                  <th>Total sobretiempos</th>
+                  <th>Días trabajados</th>
+                  <th>Días cobrados subs.</th>
+                  <th>Subsistencias $</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (
+                  item of metricasOperativasFilas;
+                  track item.agente_id;
+                  let i = $index
+                ) {
+                  <tr>
+                    <td class="db-metricas-table__name">
+                      <span class="db-metricas-rank">#{{ i + 1 }}</span>
+                      <span>{{ item.nombre || getNombreOperador(item) }}</span>
+                    </td>
+                    <td>{{ item.total_horas_extras | number: "1.2-2" }}</td>
+                    <td>
+                      {{ item.total_horas_suplementarias | number: "1.2-2" }}
+                    </td>
+                    <td>{{ item.total_horas_100 | number: "1.2-2" }}</td>
+                    <td>{{ item.total_horas_50 | number: "1.2-2" }}</td>
+                    <td>{{ item.total_horas_nocturnas | number: "1.2-2" }}</td>
+                    <td>{{ item.total_horas_25 | number: "1.2-2" }}</td>
+                    <td>
+                      <div class="db-metricas-sobretiempo-cell">
+                        <strong>{{
+                          item.total_sobretiempos_mes | number: "1.2-2"
+                        }}</strong>
+                        <div class="db-metricas-mini-track">
+                          <div
+                            class="db-metricas-mini-fill"
+                            [style.width.%]="
+                              getSobretiempoOperativoPercent(item)
+                            "
+                          ></div>
+                        </div>
+                      </div>
+                    </td>
+                    <td>{{ item.dias_trabajados || 0 }}</td>
+                    <td>{{ item.dias_cobrados_subsistencias || 0 }}</td>
+                    <td>
+                      {{ item.total_subsistencias_dolares | currency: "USD" }}
+                    </td>
+                  </tr>
+                }
+              </tbody>
+              <tfoot>
+                <tr>
+                  <th>TOTAL GENERAL</th>
+                  <th>
+                    {{
+                      metricasOperativasTotales?.total_horas_extras
+                        | number: "1.2-2"
+                    }}
+                  </th>
+                  <th>
+                    {{
+                      metricasOperativasTotales?.total_horas_suplementarias
+                        | number: "1.2-2"
+                    }}
+                  </th>
+                  <th>
+                    {{
+                      metricasOperativasTotales?.total_horas_100
+                        | number: "1.2-2"
+                    }}
+                  </th>
+                  <th>
+                    {{
+                      metricasOperativasTotales?.total_horas_50
+                        | number: "1.2-2"
+                    }}
+                  </th>
+                  <th>
+                    {{
+                      metricasOperativasTotales?.total_horas_nocturnas
+                        | number: "1.2-2"
+                    }}
+                  </th>
+                  <th>
+                    {{
+                      metricasOperativasTotales?.total_horas_25
+                        | number: "1.2-2"
+                    }}
+                  </th>
+                  <th>
+                    {{
+                      metricasOperativasTotales?.total_sobretiempos_mes
+                        | number: "1.2-2"
+                    }}
+                  </th>
+                  <th>
+                    {{ metricasOperativasTotales?.total_dias_trabajados || 0 }}
+                  </th>
+                  <th>
+                    {{
+                      metricasOperativasTotales?.total_dias_cobrados_subsistencias ||
+                        0
+                    }}
+                  </th>
+                  <th>
+                    {{
+                      metricasOperativasTotales?.total_subsistencias_dolares
+                        | currency: "USD"
+                    }}
+                  </th>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        } @else {
+          <div class="db-state db-state--empty">
+            Sin datos de métricas operativas para el período seleccionado.
+          </div>
+        }
+      </article>
+
       <article class="db-card db-card--wide">
         <div class="db-card__head">
           <h2>Comparativo mensual</h2>

@@ -1,6 +1,30 @@
 <div class="agentes">
   <h2>Operadores</h2>
 
+  <div class="excel-actions">
+    <button
+      type="button"
+      class="btn btn-secondary"
+      [disabled]="cargandoExcel"
+      (click)="descargarPlantillaExcel()"
+    >
+      {{ cargandoExcel ? "Procesando..." : "Descargar plantilla Excel" }}
+    </button>
+
+    <label class="excel-upload">
+      <span>Importar Excel</span>
+      <input
+        type="file"
+        accept=".xlsx,.xls"
+        (change)="onExcelFileSelected($event)"
+      />
+    </label>
+  </div>
+
+  @if (mensajeExcel) {
+    <div class="excel-message">{{ mensajeExcel }}</div>
+  }
+
   @if (!creando) {
     <div class="acciones-superiores">
       <button class="btn btn-primary" (click)="mostrarFormulario()">
@@ -16,24 +40,29 @@
         <form (ngSubmit)="crearAgente()" class="agente-form">
           <label>
             Nombre:
-            <input id="nuevo-agente-nombre" [(ngModel)]="nuevoAgente.nombre" name="nombre" required />
+            <input
+              id="nuevo-agente-nombre"
+              [(ngModel)]="nuevoAgente.nombre"
+              name="nombre"
+              required
+            />
           </label>
           <label>
             Apellido:
-              <input
-                id="nuevo-agente-apellido"
-                [(ngModel)]="nuevoAgente.apellido"
-                name="apellido"
-                required
+            <input
+              id="nuevo-agente-apellido"
+              [(ngModel)]="nuevoAgente.apellido"
+              name="apellido"
+              required
             />
           </label>
           <label>
             Identificador:
-              <input
-                id="nuevo-agente-identificador"
-                [(ngModel)]="nuevoAgente.identificador"
-                name="identificador"
-                required
+            <input
+              id="nuevo-agente-identificador"
+              [(ngModel)]="nuevoAgente.identificador"
+              name="identificador"
+              required
             />
             <button
               type="button"
@@ -45,11 +74,11 @@
           </label>
           <label>
             Activo:
-              <input
-                id="nuevo-agente-activo"
-                type="checkbox"
-                [(ngModel)]="nuevoAgente.activo"
-                name="activo"
+            <input
+              id="nuevo-agente-activo"
+              type="checkbox"
+              [(ngModel)]="nuevoAgente.activo"
+              name="activo"
             />
           </label>
           <label>
@@ -96,7 +125,9 @@
           {{ agente.nombre }} {{ agente.apellido ? agente.apellido : "" }}
         </span>
         @if (!agente.activo) {
-          <span class="operador-estado operador-estado--inactivo">✕ Inactivo</span>
+          <span class="operador-estado operador-estado--inactivo"
+            >✕ Inactivo</span
+          >
         }
         @if (agente.activo) {
           <span class="operador-estado operador-estado--activo">Activo</span>

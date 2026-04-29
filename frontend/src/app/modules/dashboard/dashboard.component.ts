@@ -3,7 +3,11 @@ import { firstValueFrom } from 'rxjs';
 import { DashboardService } from '../../core/services/dashboard.service';
 import { AgentesService } from '../../core/services/agentes.service';
 import { CALENDAR_MODULES } from '../../core/models/calendar-modules';
-import { Agente } from '../../core/models/models';
+import {
+    Agente,
+    DashboardMetricasOperativasFila,
+    DashboardMetricasOperativasTotales,
+} from '../../core/models/models';
 
 @Component({
     selector: 'app-dashboard',
@@ -13,6 +17,8 @@ import { Agente } from '../../core/models/models';
 })
 export class DashboardComponent implements OnInit {
     resumenMensual: any;
+    metricasOperativasFilas: DashboardMetricasOperativasFila[] = [];
+    metricasOperativasTotales: Partial<DashboardMetricasOperativasTotales> = {};
     rankingNocturnas: any[] = [];
     rankingModulos: any[] = [];
     readonly calendarModules = CALENDAR_MODULES;
@@ -76,6 +82,7 @@ export class DashboardComponent implements OnInit {
                 acumuladoAnual,
                 operadoresMasCambios,
                 operadoresMasCambiosEmpresa,
+                metricasOperativas,
                 agentesCatalogo,
             ] = await Promise.all([
                 firstValueFrom(this.dashboardService.getResumenMensual(this.selectedYear, this.selectedMonth)),
@@ -86,6 +93,7 @@ export class DashboardComponent implements OnInit {
                 firstValueFrom(this.dashboardService.getAcumuladoAnual(this.selectedYear)),
                 firstValueFrom(this.dashboardService.getOperadoresMasCambios(this.selectedYear, this.selectedMonth)),
                 firstValueFrom(this.dashboardService.getOperadoresMasCambiosEmpresa(this.selectedYear, this.selectedMonth)),
+                firstValueFrom(this.dashboardService.getMetricasOperativas(this.selectedYear, this.selectedMonth)).catch(() => ({ filas: [], totales: {} })),
                 firstValueFrom(this.agentesService.getAll()).catch(() => [] as Agente[]),
             ]);
 
@@ -100,6 +108,8 @@ export class DashboardComponent implements OnInit {
             this.acumuladoAnual = acumuladoAnual || [];
             this.operadoresMasCambios = operadoresMasCambios || [];
             this.operadoresMasCambiosEmpresa = operadoresMasCambiosEmpresa || [];
+            this.metricasOperativasFilas = metricasOperativas?.filas || [];
+            this.metricasOperativasTotales = metricasOperativas?.totales || {};
             this.ultimaActualizacion = new Date().toLocaleTimeString('es-EC', {
                 hour: '2-digit',
                 minute: '2-digit',
@@ -685,5 +695,31 @@ export class DashboardComponent implements OnInit {
             return 'Sin datos';
         }
         return this.getNombreOperador(this.operadoresMasCambiosEmpresa[0]);
+    }
+
+    hasMetricasOperativas(): boolean {
+        return (this.metricasOperativasFilas?.length || 0) > 0;
+    }
+
+    getMaxSobretiempoOperativoMes(): number {
+        if (!this.metricasOperativasFilas?.length) {
+            return 0;
+        }
+        return Math.max(...this.metricasOperativasFilas.map((item) => Number(item?.total_sobretiempos_mes) || 0));
+    }
+
+    getSobretiempoOperativoPercent(item: DashboardMetricasOperativasFila): number {
+        const max = this.getMaxSobretiempoOperativoMes();
+        if (!max) {
+            return 0;
+        }
+        return ((Number(item?.total_sobretiempos_mes) || 0) / max) * 100;
+    }
+
+    getTotalSobretiempoOperativoDisplay(): string {
+        if (this.metricasOperativasTotales?.total_sobretiempos_mes_hms) {
+            return this.metricasOperativasTotales.total_sobretiempos_mes_hms;
+        }
+        return this.formatHours(Number(this.metricasOperativasTotales?.total_sobretiempos_mes) || 0);
     }
 }

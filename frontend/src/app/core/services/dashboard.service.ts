@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '../../environments/environment';
 import { Observable } from 'rxjs';
+import { DashboardMetricasOperativasResponse } from '../models/models';
 
 @Injectable({ providedIn: 'root' })
 export class DashboardService {
@@ -64,6 +65,11 @@ export class DashboardService {
             params.anio = anio;
         }
         return this.http.get(`${this.api}/acumulado-anual`, { params });
+    }
+
+    getMetricasOperativas(anio: number, mes: number): Observable<DashboardMetricasOperativasResponse> {
+        const params: any = { anio, mes };
+        return this.http.get<DashboardMetricasOperativasResponse>(`${this.api}/metricas-operativas`, { params });
     }
 
     getOperadoresMasCambios(anio?: number, mes?: number): Observable<any> {

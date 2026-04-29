@@ -21,6 +21,8 @@ from datetime import datetime
 
 router = APIRouter(prefix="/dashboard", tags=["dashboard"], dependencies=[Depends(get_current_user)])
 
+METRICAS_MODULOS_EXCLUIDOS_SUBSISTENCIA = {"vacaciones", "sobretiempos", "subsistencias"}
+
 
 class MetaAcumuladoPayload(BaseModel):
     meta_anual_horas: float = Field(gt=0)
@@ -40,6 +42,191 @@ def _hours_to_hms(hours_value: float) -> str:
     mm = (total_seconds % 3600) // 60
     ss = total_seconds % 60
     return f"{sign}{hh:02d}:{mm:02d}:{ss:02d}"
+
+
+def _round_hours(value: float) -> float:
+    return round(float(value or 0), 2)
+
+
+def _build_metricas_totales_empty() -> dict:
+    return {
+        "total_horas_extras": 0.0,
+        "total_horas_suplementarias": 0.0,
+        "total_horas_100": 0.0,
+        "total_horas_50": 0.0,
+        "total_horas_nocturnas": 0.0,
+        "total_horas_25": 0.0,
+        "total_sobretiempos_mes": 0.0,
+        "total_dias_trabajados": 0,
+        "total_dias_cobrados_subsistencias": 0,
+        "total_subsistencias_dolares": 0.0,
+        "subsistencia_valor_por_turno": float(settings.SUBSISTENCIA_VALOR_POR_TURNO),
+    }
+
+
+@router.get("/metricas-operativas")
+def get_metricas_operativas(
+    anio: int = Query(...),
+    mes: int = Query(...),
+    db: Session = Depends(get_db),
+):
+    rows = (
+        db.query(
+            HorasMensuales.agente_id,
+            Agente.nombre,
+            Agente.apellido,
+            HorasMensuales.dia,
+            HorasMensuales.modulo_calendario,
+            HorasMensuales.turno_id,
+            HorasMensuales.subsistencia_invalida,
+            HorasMensuales.horas_extras,
+            HorasMensuales.horas_suplementarias,
+            HorasMensuales.horas_100,
+            HorasMensuales.horas_50,
+            HorasMensuales.horas_nocturnas,
+            HorasMensuales.horas_25,
+        )
+        .join(Agente, Agente.id == HorasMensuales.agente_id)
+        .filter(HorasMensuales.anio == anio, HorasMensuales.mes == mes)
+        .all()
+    )
+
+    if not rows:
+        return {
+            "anio": anio,
+            "mes": mes,
+            "filas": [],
+            "totales": _build_metricas_totales_empty(),
+        }
+
+    stats_por_agente: dict[int, dict] = {}
+    subsistencia_valor = float(settings.SUBSISTENCIA_VALOR_POR_TURNO)
+
+    for (
+        agente_id,
+        nombre,
+        apellido,
+        dia,
+        modulo_calendario,
+        turno_id,
+        subsistencia_invalida,
+        horas_extras,
+        horas_suplementarias,
+        horas_100,
+        horas_50,
+        horas_nocturnas,
+        horas_25,
+    ) in rows:
+        agente_id_int = int(agente_id)
+        stat = stats_por_agente.setdefault(
+            agente_id_int,
+            {
+                "agente_id": agente_id_int,
+                "nombre": f"{(nombre or '').strip()} {(apellido or '').strip()}".strip(),
+                "total_horas_extras": 0.0,
+                "total_horas_suplementarias": 0.0,
+                "total_horas_100": 0.0,
+                "total_horas_50": 0.0,
+                "total_horas_nocturnas": 0.0,
+                "total_horas_25": 0.0,
+                "dias_trabajados": set(),
+                "dias_subsistencia_invalida": set(),
+            },
+        )
+
+        stat["total_horas_extras"] += float(horas_extras or 0)
+        stat["total_horas_suplementarias"] += float(horas_suplementarias or 0)
+        stat["total_horas_100"] += float(horas_100 or 0)
+        stat["total_horas_50"] += float(horas_50 or 0)
+        stat["total_horas_nocturnas"] += float(horas_nocturnas or 0)
+        stat["total_horas_25"] += float(horas_25 or 0)
+
+        modulo = str(modulo_calendario or "").strip()
+        if turno_id is not None and modulo not in METRICAS_MODULOS_EXCLUIDOS_SUBSISTENCIA:
+            dia_int = int(dia or 0)
+            if dia_int > 0:
+                stat["dias_trabajados"].add(dia_int)
+                if bool(subsistencia_invalida):
+                    stat["dias_subsistencia_invalida"].add(dia_int)
+
+    filas = []
+    totales = _build_metricas_totales_empty()
+
+    for stat in sorted(stats_por_agente.values(), key=lambda item: item["nombre"].lower()):
+        dias_trabajados_set = stat["dias_trabajados"]
+        dias_invalida_set = stat["dias_subsistencia_invalida"]
+        dias_trabajados = len(dias_trabajados_set)
+        dias_cobrados_subsistencias = max(0, dias_trabajados - len(dias_trabajados_set.intersection(dias_invalida_set)))
+
+        total_horas_extras = _round_hours(stat["total_horas_extras"])
+        total_horas_suplementarias = _round_hours(stat["total_horas_suplementarias"])
+        total_horas_100 = _round_hours(stat["total_horas_100"])
+        total_horas_50 = _round_hours(stat["total_horas_50"])
+        total_horas_nocturnas = _round_hours(stat["total_horas_nocturnas"])
+        total_horas_25 = _round_hours(stat["total_horas_25"])
+        total_sobretiempos_mes = _round_hours(total_horas_100 + total_horas_50 + total_horas_25)
+        total_subsistencias_dolares = _round_hours(dias_cobrados_subsistencias * subsistencia_valor)
+
+        fila = {
+            "agente_id": stat["agente_id"],
+            "nombre": stat["nombre"],
+            "total_horas_extras": total_horas_extras,
+            "total_horas_extras_hms": _hours_to_hms(total_horas_extras),
+            "total_horas_suplementarias": total_horas_suplementarias,
+            "total_horas_suplementarias_hms": _hours_to_hms(total_horas_suplementarias),
+            "total_horas_100": total_horas_100,
+            "total_horas_100_hms": _hours_to_hms(total_horas_100),
+            "total_horas_50": total_horas_50,
+            "total_horas_50_hms": _hours_to_hms(total_horas_50),
+            "total_horas_nocturnas": total_horas_nocturnas,
+            "total_horas_nocturnas_hms": _hours_to_hms(total_horas_nocturnas),
+            "total_horas_25": total_horas_25,
+            "total_horas_25_hms": _hours_to_hms(total_horas_25),
+            "total_sobretiempos_mes": total_sobretiempos_mes,
+            "total_sobretiempos_mes_hms": _hours_to_hms(total_sobretiempos_mes),
+            "dias_trabajados": dias_trabajados,
+            "dias_cobrados_subsistencias": dias_cobrados_subsistencias,
+            "total_subsistencias_dolares": total_subsistencias_dolares,
+            "subsistencia_valor_por_turno": subsistencia_valor,
+        }
+        filas.append(fila)
+
+        totales["total_horas_extras"] += total_horas_extras
+        totales["total_horas_suplementarias"] += total_horas_suplementarias
+        totales["total_horas_100"] += total_horas_100
+        totales["total_horas_50"] += total_horas_50
+        totales["total_horas_nocturnas"] += total_horas_nocturnas
+        totales["total_horas_25"] += total_horas_25
+        totales["total_sobretiempos_mes"] += total_sobretiempos_mes
+        totales["total_dias_trabajados"] += dias_trabajados
+        totales["total_dias_cobrados_subsistencias"] += dias_cobrados_subsistencias
+        totales["total_subsistencias_dolares"] += total_subsistencias_dolares
+
+    totales["total_horas_extras"] = _round_hours(totales["total_horas_extras"])
+    totales["total_horas_suplementarias"] = _round_hours(totales["total_horas_suplementarias"])
+    totales["total_horas_100"] = _round_hours(totales["total_horas_100"])
+    totales["total_horas_50"] = _round_hours(totales["total_horas_50"])
+    totales["total_horas_nocturnas"] = _round_hours(totales["total_horas_nocturnas"])
+    totales["total_horas_25"] = _round_hours(totales["total_horas_25"])
+    totales["total_sobretiempos_mes"] = _round_hours(totales["total_sobretiempos_mes"])
+    totales["total_subsistencias_dolares"] = _round_hours(totales["total_subsistencias_dolares"])
+
+    totales["total_horas_extras_hms"] = _hours_to_hms(totales["total_horas_extras"])
+    totales["total_horas_suplementarias_hms"] = _hours_to_hms(totales["total_horas_suplementarias"])
+    totales["total_horas_100_hms"] = _hours_to_hms(totales["total_horas_100"])
+    totales["total_horas_50_hms"] = _hours_to_hms(totales["total_horas_50"])
+    totales["total_horas_nocturnas_hms"] = _hours_to_hms(totales["total_horas_nocturnas"])
+    totales["total_horas_25_hms"] = _hours_to_hms(totales["total_horas_25"])
+    totales["total_sobretiempos_mes_hms"] = _hours_to_hms(totales["total_sobretiempos_mes"])
+
+    filas.sort(key=lambda item: item["total_sobretiempos_mes"], reverse=True)
+
+    return {
+        "anio": anio,
+        "mes": mes,
+        "filas": filas,
+        "totales": totales,
+    }
 
 # 1. Resumen mensual
 @router.get("/resumen-mensual")

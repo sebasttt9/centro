@@ -240,3 +240,4 @@ El proyecto `centro` está construido como una solución completa de gestión op
 - **Frontend Angular** modular, con lazy loading, guards e integración limpia por proxy.
 - **Pruebas automatizadas** backend para cubrir autenticación, reglas de negocio y seguridad.
 - **Preparación de despliegue** con plantillas para distintas capas de infraestructura.
+a 

@@ -19,6 +19,8 @@ export class AgentesComponent implements OnInit {
     agenteAEliminarId: number | null = null;
     operadorArrastradoId: number | null = null;
     ordenOperadoresIds: number[] = [];
+    cargandoExcel = false;
+    mensajeExcel = '';
 
     constructor(
         private agentesService: AgentesService,
@@ -150,6 +152,54 @@ export class AgentesComponent implements OnInit {
     cancelarEliminarAgente() {
         this.confirmandoEliminacion = false;
         this.agenteAEliminarId = null;
+    }
+
+    descargarPlantillaExcel(): void {
+        this.cargandoExcel = true;
+        this.mensajeExcel = '';
+        this.agentesService.downloadExcelTemplate().subscribe({
+            next: (blob) => {
+                const url = window.URL.createObjectURL(blob);
+                const anchor = document.createElement('a');
+                anchor.href = url;
+                anchor.download = 'plantilla_operadores.xlsx';
+                anchor.click();
+                window.URL.revokeObjectURL(url);
+                this.mensajeExcel = 'Plantilla Excel descargada.';
+                this.cargandoExcel = false;
+            },
+            error: () => {
+                this.mensajeExcel = 'No se pudo descargar la plantilla Excel.';
+                this.cargandoExcel = false;
+            },
+        });
+    }
+
+    onExcelFileSelected(event: Event): void {
+        const input = event.target as HTMLInputElement;
+        const file = input.files?.[0];
+        if (!file) {
+            return;
+        }
+
+        this.cargandoExcel = true;
+        this.mensajeExcel = '';
+        this.agentesService.importExcel(file).subscribe({
+            next: (result) => {
+                const creados = Number(result?.creados || 0);
+                const actualizados = Number(result?.actualizados || 0);
+                const errores = Array.isArray(result?.errores) ? result.errores.length : 0;
+                this.mensajeExcel = `Importación completa: ${creados} creados, ${actualizados} actualizados${errores ? `, ${errores} observaciones` : ''}.`;
+                this.cargandoExcel = false;
+                input.value = '';
+                this.cargarAgentes();
+            },
+            error: () => {
+                this.mensajeExcel = 'No se pudo importar el archivo Excel.';
+                this.cargandoExcel = false;
+                input.value = '';
+            },
+        });
     }
 
     confirmarEliminarAgente() {

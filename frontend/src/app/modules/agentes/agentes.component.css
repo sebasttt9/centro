@@ -39,6 +39,45 @@
   margin-bottom: 0.75rem;
 }
 
+.excel-actions {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 0.8rem 0 1rem;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid #dbe3ef;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #f8fbff 0%, #ffffff 100%);
+}
+
+.excel-upload {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  border: 1px dashed #93c5fd;
+  border-radius: 10px;
+  padding: 0.5rem 0.7rem;
+  background: #eff6ff;
+  color: #1e3a8a;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.excel-upload input {
+  max-width: 220px;
+  font-size: 0.88rem;
+}
+
+.excel-message {
+  margin-bottom: 0.85rem;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid #bfdbfe;
+  border-radius: 10px;
+  background: #eff6ff;
+  color: #1e3a8a;
+  font-weight: 600;
+}
 
 .operador-item {
   display: flex;
@@ -132,7 +171,6 @@
   background: #fff;
 }
 
-
 .form-actions {
   display: flex;
   gap: 12px;
@@ -220,7 +258,6 @@
   flex-direction: column;
   overflow: hidden;
 }
-
 
 .modal-panel h3 {
   margin: 0 0 0.9rem;
@@ -333,7 +370,6 @@
   justify-content: space-between;
 }
 
-
 .bulk-class-section {
   border: 1px solid #dbe3ef;
   border-radius: 12px;
@@ -418,7 +454,6 @@
   font-weight: 600;
 }
 
-
 .wizard-body {
   border: 1px solid #e2e8f0;
   border-radius: 10px;
@@ -453,7 +488,6 @@
   background: #fff;
   padding-bottom: 0.2rem;
 }
-
 
 .range-label {
   font-weight: 700;
