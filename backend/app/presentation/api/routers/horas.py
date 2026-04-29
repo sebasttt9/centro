@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException, Query, Body, Depends
+from fastapi import APIRouter, HTTPException, Query, Body, Depends, UploadFile, File
 from sqlalchemy.orm import Session
 from datetime import date, time as dt_time, timedelta
 from app.infrastructure.db.database import get_db
@@ -7,6 +7,7 @@ from app.domain.models.agente import Agente
 from app.domain.models.asignacion_calendario import AsignacionCalendario
 from app.domain.models.horas_mensuales import HorasMensuales
 from app.domain.models.turno import Turno
+from sqlalchemy import func
 from app.domain.schemas.horas_mensuales import HorasMensualesCreate, SobretiempoCreate, SubsistenciaInvalidaToggle
 from app.domain.services.horas_utils import parse_horas_turno, calcular_bloque_horas_por_turno
 from app.domain.services.calendar_modules import (
@@ -18,6 +19,12 @@ from app.domain.services.calendar_modules import (
 )
 from app.settings import settings
 from typing import List
+from io import BytesIO
+import pandas as pd
+from pandas.api.types import is_numeric_dtype
+from openpyxl import Workbook
+from fastapi.responses import StreamingResponse
+from app.infrastructure.security.jwt import require_admin_user
 
 router = APIRouter(prefix="/horas", tags=["horas"], dependencies=[Depends(get_current_user)])
 SUBSISTENCIA_VALOR_POR_TURNO = float(settings.SUBSISTENCIA_VALOR_POR_TURNO)
@@ -398,6 +405,129 @@ def _assert_shift_class_assignment_rule(
 
     if turno.modulo_calendario != modulo_calendario:
         raise HTTPException(status_code=400, detail="Turno no pertenece al calendario seleccionado")
+
+
+@router.get("/excel/plantilla")
+def exportar_plantasilla_horas_excel():
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "HorasMensuales"
+    ws.append([
+        "agente_id",
+        "anio",
+        "mes",
+        "dia",
+        "modulo_calendario",
+        "turno_codigo",
+        "horas_extras",
+        "horas_suplementarias",
+        "horas_100",
+        "horas_50",
+        "horas_nocturnas",
+        "horas_25",
+        "motivo_id",
+    ])
+    ws.append([1, 2024, 1, 1, "turnos", "M", 0, 0, 0, 0, 0, 0, ""])
+    buffer = BytesIO()
+    wb.save(buffer)
+    buffer.seek(0)
+    headers = {"Content-Disposition": 'attachment; filename="plantilla_horas_mensuales.xlsx"'}
+    return StreamingResponse(buffer, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", headers=headers)
+
+
+@router.post("/excel/importar", dependencies=[Depends(require_admin_user)])
+def importar_horas_mensuales_excel(file: UploadFile = File(...), db: Session = Depends(get_db)):
+    filename = (file.filename or "").lower()
+    if not filename.endswith((".xlsx", ".xls")):
+        raise HTTPException(status_code=400, detail="Archivo no soportado")
+
+    raw_content = file.file.read()
+    if not raw_content:
+        raise HTTPException(status_code=400, detail="El archivo está vacío")
+    if len(raw_content) > settings.IMPORT_MAX_BYTES:
+        raise HTTPException(status_code=413, detail=f"Archivo demasiado grande. Máximo permitido: {settings.IMPORT_MAX_BYTES} bytes")
+
+    try:
+        df = pd.read_excel(BytesIO(raw_content))
+    except Exception:
+        raise HTTPException(status_code=400, detail="No se pudo leer el Excel. Verifique formato y contenido")
+
+    required_cols = {"agente_id", "anio", "mes", "dia"}
+    if not required_cols.issubset(df.columns):
+        raise HTTPException(status_code=400, detail=f"Faltan columnas requeridas: {required_cols - set(df.columns)}")
+    if df.empty:
+        raise HTTPException(status_code=400, detail="El archivo no contiene filas para importar")
+
+    numeric_cols = ["agente_id", "anio", "mes", "dia", "horas_extras", "horas_suplementarias", "horas_100", "horas_50", "horas_nocturnas", "horas_25", "motivo_id"]
+    for col in numeric_cols:
+        if col in df.columns and not is_numeric_dtype(df[col]):
+            converted = pd.to_numeric(df[col], errors="coerce")
+            if converted.isna().any():
+                raise HTTPException(status_code=400, detail=f"Columna {col} contiene valores no numéricos")
+            df[col] = converted
+
+    creados = 0
+    actualizados = 0
+
+    try:
+        for _, row in df.iterrows():
+            agente_id = int(row["agente_id"])
+            anio = int(row["anio"])
+            mes = int(row["mes"])
+            dia = int(row["dia"])
+            modulo = str(row.get("modulo_calendario") or DEFAULT_CALENDAR_MODULE)
+            turno_codigo = str(row.get("turno_codigo") or "").strip()
+
+            turno_id = None
+            if turno_codigo:
+                turno_obj = db.query(Turno).filter(func.upper(func.trim(Turno.codigo)) == turno_codigo.upper(), func.coalesce(func.trim(Turno.modulo_calendario), DEFAULT_CALENDAR_MODULE) == modulo).first()
+                if turno_obj:
+                    turno_id = turno_obj.id
+
+            valores = {
+                "agente_id": agente_id,
+                "anio": anio,
+                "mes": mes,
+                "dia": dia,
+                "modulo_calendario": modulo,
+                "turno_id": int(turno_id) if turno_id else None,
+                "horas_extras": float(row.get("horas_extras") or 0),
+                "horas_suplementarias": float(row.get("horas_suplementarias") or 0),
+                "horas_100": float(row.get("horas_100") or 0),
+                "horas_50": float(row.get("horas_50") or 0),
+                "horas_nocturnas": float(row.get("horas_nocturnas") or 0),
+                "horas_25": float(row.get("horas_25") or 0),
+                "motivo_id": int(row.get("motivo_id")) if row.get("motivo_id") and not pd.isna(row.get("motivo_id")) else None,
+            }
+
+            existing = (
+                db.query(HorasMensuales)
+                .filter(
+                    HorasMensuales.agente_id == agente_id,
+                    HorasMensuales.anio == anio,
+                    HorasMensuales.mes == mes,
+                    HorasMensuales.dia == dia,
+                    HorasMensuales.modulo_calendario == modulo,
+                )
+                .first()
+            )
+
+            if existing:
+                for k, v in valores.items():
+                    setattr(existing, k, v)
+                actualizados += 1
+            else:
+                db.add(HorasMensuales(**valores))
+                creados += 1
+    except HTTPException:
+        db.rollback()
+        raise
+    except Exception:
+        db.rollback()
+        raise HTTPException(status_code=400, detail="Archivo con estructura inválida o datos inconsistentes")
+
+    db.commit()
+    return {"detail": "Importación completada", "creados": creados, "actualizados": actualizados}
     # Regla flexible: ya no bloquea por 4-2 / 5-2; la advertencia se maneja en frontend.
     return
 

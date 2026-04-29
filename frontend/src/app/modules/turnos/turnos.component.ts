@@ -169,4 +169,35 @@ export class TurnosComponent implements OnInit {
             this.cargarTurnos();
         });
     }
+
+    descargarPlantillaExcel() {
+        this.turnosService.downloadExcelTemplate().subscribe((blob) => {
+            const url = window.URL.createObjectURL(blob as Blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'plantilla_turnos.xlsx';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            window.URL.revokeObjectURL(url);
+        }, () => {
+            alert('No se pudo descargar la plantilla.');
+        });
+    }
+
+    onExcelFileSelected(event: Event) {
+        const input = event.target as HTMLInputElement;
+        if (!input.files || !input.files.length) {
+            return;
+        }
+        const file = input.files[0];
+        this.turnosService.importExcel(file).subscribe((res) => {
+            alert('Importación completada');
+            this.cargarTurnos();
+        }, (err) => {
+            alert(err?.error?.detail || 'Error al importar el archivo');
+        }).add(() => {
+            input.value = '';
+        });
+    }
 }

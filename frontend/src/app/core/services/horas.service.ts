@@ -16,6 +16,7 @@ export interface BulkAsignarTurnoPayload {
 @Injectable({ providedIn: 'root' })
 export class HorasService {
     private api = `${environment.apiUrl}/horas/`;
+    private excelApi = `${environment.apiUrl}/horas/excel`;
 
     constructor(private http: HttpClient) { }
 
@@ -46,5 +47,15 @@ export class HorasService {
 
     delete(id: number): Observable<void> {
         return this.http.delete<void>(`${this.api}/${id}`);
+    }
+
+    downloadExcelTemplate(): Observable<Blob> {
+        return this.http.get(`${this.excelApi}/plantilla`, { responseType: 'blob' });
+    }
+
+    importExcel(file: File): Observable<any> {
+        const fd = new FormData();
+        fd.append('file', file);
+        return this.http.post(`${this.excelApi}/importar`, fd);
     }
 }

@@ -192,40 +192,10 @@
   font-weight: 700;
 }
 
-.btn {
-  border: 1px solid transparent;
-  border-radius: 10px;
-  padding: 0.42rem 0.75rem;
-  font-size: 0.85rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.btn-primary {
-  background: #1d4ed8;
-  border-color: #1e40af;
-  color: #ffffff;
-}
-
-.btn-primary:hover {
-  background: #1e40af;
-}
-
-.btn-secondary {
-  background: #f8fafc;
-  border-color: #cbd5e1;
-  color: #1f2937;
-}
-
 .btn-ghost {
   background: #f8fafc;
   border-color: #dbe3ef;
   color: #334155;
-}
-
-.btn:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
 }
 
 .comparativo-chart {

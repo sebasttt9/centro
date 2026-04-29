@@ -142,45 +142,7 @@
 
 /* ── Botones ── */
 .btn {
-  border: 1px solid transparent;
-  border-radius: 8px;
-  padding: 0.45rem 1rem;
-  font-weight: 600;
-  font-size: 0.9rem;
-  cursor: pointer;
-  transition: opacity 0.12s;
   white-space: nowrap;
-}
-.btn:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
-.btn-primary {
-  background: #1d4ed8;
-  color: #fff;
-  border-color: #1e40af;
-}
-.btn-primary:hover:not(:disabled) {
-  background: #1e40af;
-}
-
-.btn-secondary {
-  background: #f8fafc;
-  color: #1f2937;
-  border-color: #cbd5e1;
-}
-.btn-secondary:hover:not(:disabled) {
-  background: #e2e8f0;
-}
-
-.btn-danger {
-  background: #dc2626;
-  color: #fff;
-  border-color: #b91c1c;
-}
-.btn-danger:hover:not(:disabled) {
-  background: #b91c1c;
 }
 
 .btn-edit {

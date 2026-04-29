@@ -49,15 +49,6 @@
   flex-wrap: wrap;
 }
 
-.btn-danger {
-  border: 1px solid #b91c1c;
-  background: #b91c1c;
-  color: #fff;
-  border-radius: 6px;
-  padding: 0.45rem 0.8rem;
-  cursor: pointer;
-}
-
 .btn-danger--small {
   padding: 0.28rem 0.55rem;
   font-size: 0.78rem;

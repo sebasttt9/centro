@@ -7,6 +7,7 @@ import { CalendarModule, Turno } from '../models/models';
 @Injectable({ providedIn: 'root' })
 export class TurnosService {
     private api = `${environment.apiUrl}/turnos/`;
+    private excelApi = `${environment.apiUrl}/turnos/excel`;
 
     constructor(private http: HttpClient) { }
 
@@ -29,5 +30,15 @@ export class TurnosService {
 
     delete(id: number): Observable<void> {
         return this.http.delete<void>(`${this.api}${id}`);
+    }
+
+    downloadExcelTemplate(): Observable<Blob> {
+        return this.http.get(`${this.excelApi}/plantilla`, { responseType: 'blob' });
+    }
+
+    importExcel(file: File): Observable<any> {
+        const formData = new FormData();
+        formData.append('file', file);
+        return this.http.post(`${this.excelApi}/importar`, formData);
     }
 }
