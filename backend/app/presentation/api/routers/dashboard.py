@@ -22,6 +22,7 @@ from datetime import datetime
 router = APIRouter(prefix="/dashboard", tags=["dashboard"], dependencies=[Depends(get_current_user)])
 
 METRICAS_MODULOS_EXCLUIDOS_SUBSISTENCIA = {"vacaciones", "sobretiempos", "subsistencias"}
+METRICAS_MODULOS_EXCLUIDOS_GENERAL = {"supervisores"}
 
 
 class MetaAcumuladoPayload(BaseModel):
@@ -88,6 +89,7 @@ def get_metricas_operativas(
         )
         .join(Agente, Agente.id == HorasMensuales.agente_id)
         .filter(HorasMensuales.anio == anio, HorasMensuales.mes == mes)
+        .filter(HorasMensuales.modulo_calendario.notin_(tuple(METRICAS_MODULOS_EXCLUIDOS_GENERAL)))
         .all()
     )
 
@@ -240,6 +242,7 @@ def get_resumen_mensual(
         query = query.filter(HorasMensuales.anio == anio)
     if mes is not None:
         query = query.filter(HorasMensuales.mes == mes)
+    query = query.filter(HorasMensuales.modulo_calendario.notin_(tuple(METRICAS_MODULOS_EXCLUIDOS_GENERAL)))
 
     total_horas_extras = query.with_entities(func.sum(HorasMensuales.horas_extras)).scalar() or 0
     total_horas_sobretiempos = (
@@ -256,21 +259,7 @@ def get_resumen_mensual(
         ).scalar()
         or 0
     )
-    total_horas_supervisores = (
-        query.filter(HorasMensuales.modulo_calendario == "supervisores")
-        .with_entities(
-            func.sum(
-                func.coalesce(HorasMensuales.horas_extras, 0)
-                + func.coalesce(HorasMensuales.horas_suplementarias, 0)
-                + func.coalesce(HorasMensuales.horas_100, 0)
-                + func.coalesce(HorasMensuales.horas_50, 0)
-                + func.coalesce(HorasMensuales.horas_nocturnas, 0)
-                + func.coalesce(HorasMensuales.horas_25, 0)
-            )
-        ).scalar()
-        or 0
-    )
-    total_horas_supervisores = float(total_horas_supervisores)
+    total_horas_supervisores = 0.0
 
     total_horas_para_costo = (
         query.with_entities(
@@ -363,13 +352,18 @@ def get_ranking_nocturnas(
         .join(Turno, Turno.id == HorasMensuales.turno_id)
         .join(Agente, Agente.id == HorasMensuales.agente_id)
         .filter(HorasMensuales.turno_id.isnot(None))
+        .filter(HorasMensuales.modulo_calendario.notin_(tuple(METRICAS_MODULOS_EXCLUIDOS_GENERAL)))
     )
     if anio is not None:
         query = query.filter(HorasMensuales.anio == anio)
     if mes is not None:
         query = query.filter(HorasMensuales.mes == mes)
+    query = query.filter(HorasMensuales.modulo_calendario.notin_(tuple(METRICAS_MODULOS_EXCLUIDOS_GENERAL)))
     if modulo_calendario:
-        query = query.filter(HorasMensuales.modulo_calendario == normalize_calendar_module(modulo_calendario))
+        modulo_normalizado = normalize_calendar_module(modulo_calendario)
+        if modulo_normalizado in METRICAS_MODULOS_EXCLUIDOS_GENERAL:
+            return []
+        query = query.filter(HorasMensuales.modulo_calendario == modulo_normalizado)
 
     rows = query.all()
 
@@ -431,6 +425,7 @@ def get_ranking_turnos(
         )
         .join(HorasMensuales, HorasMensuales.turno_id == Turno.id)
         .filter(HorasMensuales.turno_id.isnot(None))
+        .filter(HorasMensuales.modulo_calendario.notin_(tuple(METRICAS_MODULOS_EXCLUIDOS_GENERAL)))
     )
 
     if anio is not None:
@@ -518,6 +513,7 @@ def get_ranking_modulos(
     if mes is not None:
         query = query.filter(HorasMensuales.mes == mes)
     query = query.filter(HorasMensuales.modulo_calendario.in_(modulos_objetivo))
+    query = query.filter(HorasMensuales.modulo_calendario.notin_(tuple(METRICAS_MODULOS_EXCLUIDOS_GENERAL)))
 
     rows = (
         query.group_by(
@@ -634,8 +630,12 @@ def get_comparativo_mensual(
     )
     if anio is not None:
         query = query.filter(HorasMensuales.anio == anio)
+    query = query.filter(HorasMensuales.modulo_calendario.notin_(tuple(METRICAS_MODULOS_EXCLUIDOS_GENERAL)))
     if modulo_calendario:
-        query = query.filter(HorasMensuales.modulo_calendario == normalize_calendar_module(modulo_calendario))
+        modulo_normalizado = normalize_calendar_module(modulo_calendario)
+        if modulo_normalizado in METRICAS_MODULOS_EXCLUIDOS_GENERAL:
+            return []
+        query = query.filter(HorasMensuales.modulo_calendario == modulo_normalizado)
 
     rows = query.all()
 
@@ -793,6 +793,7 @@ def get_acumulado_anual(anio: int | None = Query(None), db: Session = Depends(ge
     )
     if anio is not None:
         query = query.filter(HorasMensuales.anio == anio)
+    query = query.filter(HorasMensuales.modulo_calendario.notin_(tuple(METRICAS_MODULOS_EXCLUIDOS_GENERAL)))
     rows = query.group_by(HorasMensuales.agente_id, HorasMensuales.anio).order_by(HorasMensuales.agente_id).all()
 
     metas_rows = (

@@ -20,12 +20,22 @@
     <button class="btn btn-primary" (click)="mostrarCrear()">
       Agregar turno
     </button>
-    <button class="btn btn-outline-secondary" (click)="descargarPlantillaExcel()" style="margin-left:8px">
+    <button
+      class="btn btn-outline-secondary"
+      (click)="descargarPlantillaExcel()"
+      style="margin-left: 8px"
+    >
       Descargar plantilla Excel
     </button>
-    <label class="btn btn-outline-secondary" style="margin-left:6px">
+    <label class="btn btn-outline-secondary" style="margin-left: 6px">
       Importar Excel
-      <input id="turnos-excel-input" type="file" (change)="onExcelFileSelected($event)" accept=".xlsx, .xls" hidden />
+      <input
+        id="turnos-excel-input"
+        type="file"
+        (change)="onExcelFileSelected($event)"
+        accept=".xlsx, .xls"
+        hidden
+      />
     </label>
   </div>
   @if (cargando) {

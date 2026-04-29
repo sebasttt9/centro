@@ -25,7 +25,12 @@ body {
 
 body {
   font-family: "Segoe UI", Arial, sans-serif;
-  background: radial-gradient(circle at top left, #f8fbff 0%, var(--bg-page) 48%, #eef2f8 100%);
+  background: radial-gradient(
+    circle at top left,
+    #f8fbff 0%,
+    var(--bg-page) 48%,
+    #eef2f8 100%
+  );
   color: var(--text-primary);
   line-height: 1.45;
   font-size: 14px;

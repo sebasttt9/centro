@@ -28,6 +28,7 @@ from app.infrastructure.security.jwt import require_admin_user
 
 router = APIRouter(prefix="/horas", tags=["horas"], dependencies=[Depends(get_current_user)])
 SUBSISTENCIA_VALOR_POR_TURNO = float(settings.SUBSISTENCIA_VALOR_POR_TURNO)
+METRICAS_MODULOS_EXCLUIDOS_GENERAL = {"supervisores"}
 SOBRETIEMPO_AUTOMATICO_POR_TURNO = {
     "T": {"horas_100": 0.0, "horas_50": 7.5, "horas_25": 0.0},
     "N": {"horas_100": 0.0, "horas_50": 0.0, "horas_25": 3.5},
@@ -991,6 +992,7 @@ def obtener_horas_mensuales_consolidado(
             HorasMensuales.anio == anio,
             HorasMensuales.mes == mes,
             HorasMensuales.modulo_calendario.in_(tuple(m for m in CALENDAR_MODULES if m != "subsistencias")),
+            HorasMensuales.modulo_calendario.notin_(tuple(METRICAS_MODULOS_EXCLUIDOS_GENERAL)),
         )
         .order_by(HorasMensuales.id.desc())
         .all()
@@ -1002,6 +1004,7 @@ def obtener_horas_mensuales_consolidado(
         .filter(
             AsignacionCalendario.activo == True,
             AsignacionCalendario.modulo_calendario.in_(tuple(m for m in CALENDAR_MODULES if m != "subsistencias")),
+            AsignacionCalendario.modulo_calendario.notin_(tuple(METRICAS_MODULOS_EXCLUIDOS_GENERAL)),
             AsignacionCalendario.fecha_inicio <= fin_mes,
             AsignacionCalendario.fecha_fin >= inicio_mes,
         )
@@ -1191,7 +1194,11 @@ def obtener_resumen_horas(anio: int = Query(...), mes: int = Query(...), db: Ses
         func.sum(HorasMensuales.horas_50).label('total_horas_50'),
         func.sum(HorasMensuales.horas_nocturnas).label('total_horas_nocturnas'),
         func.sum(HorasMensuales.horas_25).label('total_horas_25')
-    ).filter(HorasMensuales.anio == anio, HorasMensuales.mes == mes).first()
+    ).filter(
+        HorasMensuales.anio == anio,
+        HorasMensuales.mes == mes,
+        HorasMensuales.modulo_calendario.notin_(tuple(METRICAS_MODULOS_EXCLUIDOS_GENERAL)),
+    ).first()
     return {
         'total_horas_extras': float(resumen.total_horas_extras or 0),
         'total_horas_extras_hms': _hours_to_hms(float(resumen.total_horas_extras or 0)),
@@ -1478,6 +1485,7 @@ def recalcular_horas_reales(
         query = query.filter(HorasMensuales.anio == anio)
     if mes is not None:
         query = query.filter(HorasMensuales.mes == mes)
+    query = query.filter(HorasMensuales.modulo_calendario.notin_(tuple(METRICAS_MODULOS_EXCLUIDOS_GENERAL)))
 
     registros = query.all()
     if not registros:
