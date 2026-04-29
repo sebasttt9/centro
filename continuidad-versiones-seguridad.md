@@ -3,6 +3,7 @@
 > Documento operativo para continuar el desarrollo y despliegue de `centro` con trazabilidad de versiones y hardening de seguridad.
 > Fecha: 2026-04-22
 
+> Nota adicional Agregar la nueva base de datos y migrar correctamente la instancia.
 ## 1) Objetivo
 
 Este archivo centraliza:
